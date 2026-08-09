@@ -1,0 +1,18 @@
+namespace OpenULAN.Windowing;
+
+public interface IWindowingBackend<out TWindowContract, in TWindowProps> : IWindowingBackend<TWindowContract>
+  where TWindowContract : IWindow
+  where TWindowProps : IWindowProps
+{
+  TWindowContract OpenWindow(TWindowProps properties);
+}
+
+public interface IWindowingBackend<out TWindowContract> : IDisposable
+  where TWindowContract : IWindow
+{
+  bool IsSupported { get; }
+  TWindowContract OpenWindow();
+  void PollEvents();
+  void WaitEvents();
+  void UpdateWindows();
+}
