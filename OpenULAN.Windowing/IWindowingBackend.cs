@@ -14,5 +14,7 @@ public interface IWindowingBackend<out TWindowContract> : IDisposable
   TWindowContract OpenWindow();
   void PollEvents();
   void WaitEvents();
-  void UpdateWindows();
+  void UpdateAll();
+  void CloseAll();
+  void DestroyAll();
 }

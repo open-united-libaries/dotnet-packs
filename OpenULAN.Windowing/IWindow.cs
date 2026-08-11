@@ -2,7 +2,7 @@ namespace OpenULAN.Windowing;
 
 public interface IWindow
 {
-  (uint Width, uint Height) Size { get; }
+  (int Width, int Height) Size { get; }
   WindowHandle Handle { get; }
   bool IsVisible { get; }
   bool IsFocused { get; }

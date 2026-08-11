@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography.X509Certificates;
 using OpenULAN.Windowing.Desktop;
 using Lib = Silk.NET.GLFW;
 
@@ -16,10 +17,17 @@ public class GLFWWindow : IDesktopWindow
     AtomicHandlePtr = (nint)handle;
     Glfw = glfw;
 
-    AtomicSize.LoUWord = props.Size.Width;
-    AtomicSize.HiUWord = props.Size.Height;
-    AtomicPosition.LoWord = props.Position.X;
-    AtomicPosition.HiWord = props.Position.Y;
+    AtomicSize.LoWord = props.Size.Width;
+    AtomicSize.HiWord = props.Size.Height;
+    if (props.Position.HasValue)
+    {
+      AtomicPosition.LoWord = props.Position.Value.X;
+      AtomicPosition.HiWord = props.Position.Value.Y;
+    }
+    else
+    {
+      Glfw.GetWindowPos(HandlePtr, out AtomicPosition.LoWord, out AtomicPosition.HiWord);
+    }
     AtomicTitle = props.Title;
     AtomicIsVisible = props.Visible;
     AtomicIsFocused = props.Focused;
@@ -37,22 +45,22 @@ public class GLFWWindow : IDesktopWindow
 
   private AtomicDWord32 AtomicSize;
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private void SetAtomicSize((uint Width, uint Height) value)
+  private void SetAtomicSize((int Width, int Height) value)
   {
     AtomicDWord32 word = new()
     {
-      LoUWord = value.Width,
-      HiUWord = value.Height,
+      LoWord = value.Width,
+      HiWord = value.Height,
     };
     Interlocked.Exchange(ref AtomicSize.Data, word.Data);
   }
-  public (uint Width, uint Height) Size
+  public (int Width, int Height) Size
   {
     get
     {
       AtomicDWord32 copy = default;
       Interlocked.Exchange(ref copy.Data, AtomicSize.Data);
-      return (copy.LoUWord, copy.HiUWord);
+      return (copy.LoWord, copy.HiWord);
     }
     set
     {
@@ -62,7 +70,7 @@ public class GLFWWindow : IDesktopWindow
       }
 
       SetAtomicSize(value);
-      unsafe { Glfw.SetWindowSize(HandlePtr, (int)value.Width, (int)value.Height); }
+      unsafe { Glfw.SetWindowSize(HandlePtr, value.Width, value.Height); }
     }
   }
 
@@ -110,14 +118,6 @@ public class GLFWWindow : IDesktopWindow
 
     [FieldOffset(sizeof(int))]
     public int HiWord;
-
-
-    [FieldOffset(0)]
-    public uint LoUWord;
-
-
-    [FieldOffset(sizeof(uint))]
-    public uint HiUWord;
   }
 
 
@@ -163,9 +163,15 @@ public class GLFWWindow : IDesktopWindow
 
   public event Action<WindowEventArgs>? Event;
 
+  private volatile bool AtomicShouldClose;
+  public bool ShouldClose => AtomicShouldClose;
   public unsafe bool Update()
   {
-    if (Glfw.WindowShouldClose(HandlePtr))
+    if (!IsOpen)
+    {
+      return false;
+    }
+    if (AtomicShouldClose)
     {
       Destroy();
     }
@@ -200,6 +206,7 @@ public class GLFWWindow : IDesktopWindow
     AtomicSize = default;
 
     PostEvent(Backend.ClosedEvent);
+    Backend.RemoveWindow(this);
   }
 
   public unsafe void Hide()
@@ -279,7 +286,10 @@ public class GLFWWindow : IDesktopWindow
     if (!Backend.ClosingUserEvent.Close)
     {
       Glfw.SetWindowShouldClose(handle, false);
+      return;
     }
+
+    Interlocked.Exchange(ref AtomicShouldClose, true);
   }
 
   private unsafe void OnFocused(Lib.WindowHandle* handle, bool isFocused)
@@ -300,15 +310,13 @@ public class GLFWWindow : IDesktopWindow
 
   private unsafe void OnResized(Lib.WindowHandle* handle, int width, int height)
   {
-    if (width == 0 && height == 0)
+    if (width <= 0 && height <= 0)
     {
       return;
     }
-    var w = (uint)width;
-    var h = (uint)height;
-    SetAtomicSize((w, h));
+    SetAtomicSize((width, height));
 
-    Backend.ResizedEvent.Size = (w, h);
+    Backend.ResizedEvent.Size = (width, height);
     PostEvent(Backend.ResizedEvent);
   }
 

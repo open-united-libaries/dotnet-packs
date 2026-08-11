@@ -1,14 +1,16 @@
-﻿using OpenULAN.Windowing.Desktop;
-using OpenULAN.Windowing.Desktop.Events;
-using OpenULAN.Windowing.Events;
+﻿using System.Collections;
+using OpenULAN.Windowing.Desktop;
 using OpenULAN.Windowing.GLFW;
 
-WindowServer server1 = new();
-var task1 = Task.Run(server1.Run);
+// var backend = DesktopWindowingBackend.Select(
+//   GLFWWindowingBackend.Instance
+// );
 
-WindowServer server2 = new();
-var task2 = Task.Run(server2.Run);
+// var win = backend.OpenWindow(new()
+// {
+//   Size = (800, 600),
+//   Title = "Game",
+//   Resizable = true,
+// });
 
-Task.WaitAll(task1, task2);
-
-// PERFECT
+// win.Show();

@@ -6,12 +6,15 @@ namespace OpenULAN.Windowing.GLFW;
 public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, DesktopWindowProps>
 {
   private readonly Lib.Glfw Glfw;
-  private readonly List<GLFWWindow> OpenWindows = new();
-  public GLFWWindowingBackend()
+  private readonly HashSet<GLFWWindow> OpenWindows = new();
+  private GLFWWindowingBackend()
   {
     Glfw = Lib.Glfw.GetApi();
     IsSupported = Glfw.Init();
   }
+
+  public static GLFWWindowingBackend Instance { get; } = new();
+
 
   private bool Disposed = false;
   public void Dispose()
@@ -23,9 +26,9 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
 
     Disposed = true;
     GC.SuppressFinalize(this);
-    for (int i = 0; i < OpenWindows.Count; i++)
+    foreach (var win in OpenWindows)
     {
-      OpenWindows[i].Destroy();
+      win.Destroy();
     }
     Glfw.Dispose();
   }
@@ -62,6 +65,12 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
         throw new Lib.GlfwException(text);
       }
 
+      if (properties.Position is not null)
+      {
+        var (x, y) = properties.Position.Value;
+        Glfw.SetWindowPos(handle, x, y);
+      }
+
       GLFWWindow window = new(this, Glfw, handle, properties);
       OpenWindows.Add(window);
       return window;
@@ -81,12 +90,34 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
     Glfw.WaitEvents();
   }
 
-  public void UpdateWindows()
+  public void UpdateAll()
   {
-    for (int i = 0; i < OpenWindows.Count; i++)
+    foreach (var win in OpenWindows)
     {
-      OpenWindows[i].Update();
+      win.Update();
     }
+  }
+
+  public void CloseAll()
+  {
+    foreach (var win in OpenWindows)
+    {
+      win.Close();
+    }
+  }
+
+  public void DestroyAll()
+  {
+    OpenWindows.Clear();
+    foreach (var win in OpenWindows)
+    {
+      win.Destroy();
+    }
+  }
+
+  internal void RemoveWindow(GLFWWindow window)
+  {
+    OpenWindows.Remove(window);
   }
 
   internal Events.WindowClosedEventArgs ClosedEvent { get; } = new();

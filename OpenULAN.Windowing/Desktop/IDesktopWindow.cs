@@ -4,8 +4,8 @@ namespace OpenULAN.Windowing.Desktop;
 
 public interface IDesktopWindow : IWindow
 {
-  new (uint Width, uint Height) Size { get; set; }
-  (uint Width, uint Height) IWindow.Size
+  new (int Width, int Height) Size { get; set; }
+  (int Width, int Height) IWindow.Size
   {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     get => Size;

@@ -8,6 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../OpenULAN.Assets.Media.Common/OpenULAN.Assets.Media.Common.csproj" />
+    <ProjectReference Include="../OpenULAN.Assets.Media/OpenULAN.Assets.Media.csproj" />
+    <ProjectReference Include="../OpenULAN.Assets/OpenULAN.Assets.csproj" />
     <ProjectReference Include="../OpenULAN.Windowing.GLFW/OpenULAN.Windowing.GLFW.csproj" />
     <ProjectReference Include="../OpenULAN.Windowing/OpenULAN.Windowing.csproj" />
   </ItemGroup>

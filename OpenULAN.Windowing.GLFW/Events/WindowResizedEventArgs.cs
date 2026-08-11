@@ -4,5 +4,5 @@ namespace OpenULAN.Windowing.GLFW.Events;
 
 internal sealed class WindowResizedEventArgs : WindowEventArgs, IWindowResizedEventArgs
 {
-  public (uint Width, uint Height) Size { get; set; }
+  public (int Width, int Height) Size { get; set; }
 }
