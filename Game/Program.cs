@@ -38,4 +38,5 @@ while (context.Running)
 {
   backend.UpdateAll();
   backend.WaitEvents();
+  Console.WriteLine("event happened");
 }

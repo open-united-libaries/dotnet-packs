@@ -11,6 +11,7 @@ public interface IWindowingBackend<out TWindowContract> : IDisposable
   where TWindowContract : IWindow
 {
   bool IsSupported { get; }
+  int OpenCount { get; }
   TWindowContract OpenWindow();
   void PollEvents();
   void WaitEvents();

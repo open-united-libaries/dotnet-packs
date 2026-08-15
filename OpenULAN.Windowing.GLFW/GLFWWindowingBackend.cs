@@ -35,6 +35,7 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
 
 
   public bool IsSupported { get; private set; }
+  public int OpenCount => OpenWindows.Count;
 
 
   public GLFWWindow OpenWindow(DesktopWindowProps properties)
