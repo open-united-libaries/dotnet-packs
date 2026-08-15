@@ -7,6 +7,7 @@
   <Project Path="OpenULAN.Assets/OpenULAN.Assets.csproj" />
   <Project Path="OpenULAN.Audio/OpenULAN.Audio.csproj" />
   <Project Path="OpenULAN.Devices/OpenULAN.Devices.csproj" />
+  <Project Path="OpenULAN.Manshell/OpenULAN.Manshell.csproj" />
   <Project Path="OpenULAN.Windowing.GLFW/OpenULAN.Windowing.GLFW.csproj" />
   <Project Path="OpenULAN.Windowing/OpenULAN.Windowing.csproj" />
 </Solution>

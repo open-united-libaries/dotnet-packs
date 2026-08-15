@@ -13,6 +13,7 @@
     <ProjectReference Include="../OpenULAN.Assets/OpenULAN.Assets.csproj" />
     <ProjectReference Include="../OpenULAN.Windowing.GLFW/OpenULAN.Windowing.GLFW.csproj" />
     <ProjectReference Include="../OpenULAN.Windowing/OpenULAN.Windowing.csproj" />
+    <ProjectReference Include="..\OpenULAN.Manshell\OpenULAN.Manshell.csproj" />
   </ItemGroup>
 
 </Project>

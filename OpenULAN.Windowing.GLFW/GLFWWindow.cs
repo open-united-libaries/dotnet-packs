@@ -275,6 +275,7 @@ public class GLFWWindow : IDesktopWindow
   private unsafe void OnRedraw(Lib.WindowHandle* handle)
   {
     PostEvent(Backend.RedrawEvent);
+    Glfw.PostEmptyEvent();
   }
 
 
@@ -288,6 +289,7 @@ public class GLFWWindow : IDesktopWindow
       Glfw.SetWindowShouldClose(handle, false);
       return;
     }
+    Glfw.PostEmptyEvent();
 
     Interlocked.Exchange(ref AtomicShouldClose, true);
   }
