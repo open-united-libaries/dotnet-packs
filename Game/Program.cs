@@ -1,4 +1,5 @@
-﻿using OpenULAN.Manshell;
+﻿using System.Threading.Channels;
+using OpenULAN.Manshell;
 using OpenULAN.Manshell.Common;
 using OpenULAN.Windowing.Desktop;
 using OpenULAN.Windowing.Events;
@@ -8,7 +9,7 @@ namespace Game;
 
 internal static class Program
 {
-  public static void Main()
+  public static async Task Main()
   {
     using var backend = DesktopWindowingBackend.Select(
       GLFWWindowingBackend.Instance
@@ -45,18 +46,17 @@ internal static class Program
     ManshellConsole console = new();
     ManshellRuntime runtime = new(console, context);
 
-    string command = string.Empty;
-    using SemaphoreSlim commandReady = new(0, 1);
-    using SemaphoreSlim commandDone = new(0, 1);
+    var channel = Channel.CreateBounded<CommandRequest>(1);
 
     var manshell = Task.Run(async () =>
     {
       while (context.Running)
       {
         console.PrintPath();
-        command = console.ReadLine();
-        commandReady.Release();
-        await commandDone.WaitAsync();
+        var command = console.ReadLine();
+        CommandRequest request = new() { Command = command, };
+        channel.Writer.TryWrite(request);
+        await request.Completed.Task;
       }
     });
 
@@ -79,11 +79,27 @@ internal static class Program
     {
       //backend.UpdateAll();
       backend.PollEvents();
-      if (commandReady.Wait(0))
+      if (channel.Reader.TryRead(out var request))
       {
-        runtime.Execute(command);
-        commandDone.Release();
+        runtime.Execute(request.Command);
+        request.Completed.SetResult();
       }
     }
+
+    await manshell;
+    await rendering;
   }
+}
+
+public readonly struct CommandRequest
+{
+  public required string Command
+  {
+    get; init
+    {
+      field = value;
+      Completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+  }
+  public TaskCompletionSource Completed { get; private init; }
 }
