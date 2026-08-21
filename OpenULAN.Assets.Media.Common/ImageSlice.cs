@@ -1,4 +1,4 @@
-namespace OpenULAN.Assets.Media;
+namespace OpenULAN.Assets.Media.Common;
 
 public readonly struct ImageSlice : IImage
 {

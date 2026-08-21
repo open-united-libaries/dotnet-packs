@@ -1,16 +1,38 @@
 ﻿using OpenULAN.Windowing.Desktop;
-using Lib = Silk.NET.GLFW;
+using OpenULAN.Windowing.GLFW.Imports;
+using LibGLFW = Silk.NET.GLFW;
 
 namespace OpenULAN.Windowing.GLFW;
 
-public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, DesktopWindowProps>
+public sealed class GLFWWindowingBackend : IDesktopWindowingBackend<GLFWWindow>
 {
-  private readonly Lib.Glfw Glfw;
+  private readonly LibGLFW.Glfw Glfw;
   private readonly HashSet<GLFWWindow> OpenWindows = new();
   private GLFWWindowingBackend()
   {
-    Glfw = Lib.Glfw.GetApi();
+    Glfw = LibGLFW.Glfw.GetApi();
+    if (OperatingSystem.IsLinux())
+    {
+      Glfw.InitHint((LibGLFW.InitHint)0x00050003, 0x00060004);
+    }
+    Glfw.SetErrorCallback(OnError);
     IsSupported = Glfw.Init();
+  }
+
+  public event Action<Exception>? Error;
+  private void OnError(LibGLFW.ErrorCode err, string description)
+  {
+    bool ignore = (GLFWErrorCode)err
+      is GLFWErrorCode.FeatureUnavailable
+      or GLFWErrorCode.FeatureUnimplemented
+      or GLFWErrorCode.CursorUnavailable;
+
+    if (ignore)
+    {
+      return;
+    }
+
+    Error?.Invoke(new GLFWException(description, (GLFWErrorCode)err));
   }
 
   public static GLFWWindowingBackend Instance { get; } = new();
@@ -26,10 +48,8 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
 
     Disposed = true;
     GC.SuppressFinalize(this);
-    foreach (var win in OpenWindows)
-    {
-      win.Destroy();
-    }
+
+    DestroyAll();
     Glfw.Dispose();
   }
 
@@ -42,13 +62,18 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
   {
     unsafe
     {
-      Glfw.WindowHint(Lib.WindowHintClientApi.ClientApi, Lib.ClientApi.NoApi);
-      Glfw.WindowHint(Lib.WindowHintBool.Resizable, properties.Resizable);
-      Glfw.WindowHint(Lib.WindowHintBool.Focused, properties.Focused);
-      Glfw.WindowHint(Lib.WindowHintBool.Visible, properties.Visible);
+      Glfw.WindowHint(LibGLFW.WindowHintClientApi.ClientApi, LibGLFW.ClientApi.NoApi);
+      Glfw.WindowHint(LibGLFW.WindowHintContextApi.ContextCreationApi, LibGLFW.ContextApi.NativeContextApi);
+
+      Glfw.WindowHint(LibGLFW.WindowHintBool.TransparentFramebuffer, properties.Transparent);
+      Glfw.WindowHint(LibGLFW.WindowHintBool.Decorated, properties.Decorated);
+      Glfw.WindowHint(LibGLFW.WindowHintBool.FocusOnShow, properties.FocusOnShow);
+      Glfw.WindowHint(LibGLFW.WindowHintBool.Resizable, properties.Resizable);
+      Glfw.WindowHint(LibGLFW.WindowHintBool.Focused, properties.Focused);
+      Glfw.WindowHint(LibGLFW.WindowHintBool.Visible, properties.Visible);
       var handle = Glfw.CreateWindow(
-        (int)properties.Size.Width,
-        (int)properties.Size.Height,
+        properties.Size.Width,
+        properties.Size.Height,
         properties.Title ?? string.Empty,
         null,
         null
@@ -63,7 +88,7 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
           count++;
         }
         string text = new((sbyte*)description, 0, count);
-        throw new Lib.GlfwException(text);
+        throw new LibGLFW.GlfwException(text);
       }
 
       if (properties.Position is not null)
@@ -79,7 +104,7 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
   }
 
   public GLFWWindow OpenWindow()
-    => OpenWindow(new() { Size = (800, 600), Title = "Untitled" });
+    => OpenWindow(DesktopWindowProps.DefaultUntitled);
 
   public void PollEvents()
   {
@@ -109,7 +134,6 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
 
   public void DestroyAll()
   {
-    OpenWindows.Clear();
     foreach (var win in OpenWindows)
     {
       win.Destroy();
@@ -124,9 +148,8 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
   internal Events.WindowClosedEventArgs ClosedEvent { get; } = new();
   internal Events.WindowClosingEventArgs ClosingEvent { get; } = new();
   internal Events.WindowClosingEventArgs ClosingUserEvent { get; } = new();
-  internal Events.WindowFocusedEventArgs FocusedEvent { get; } = new();
-  internal Events.WindowFocusingEventArgs FocusingEvent { get; } = new();
-  internal Events.WindowRedrawEventArgs RedrawEvent { get; } = new();
+  internal Events.WindowFocusEventArgs FocusedEvent { get; } = new();
+  internal Events.WindowUpdateEventArgs RedrawEvent { get; } = new();
   internal Events.WindowResizedEventArgs ResizedEvent { get; } = new();
   internal Events.WindowMovedEventArgs MovedEvent { get; } = new();
   internal Events.WindowVisibilityEventArgs VisibilityEvent { get; } = new();

@@ -6,9 +6,9 @@ public sealed class Set_AtCmd : ManshellCmd
 {
   public override Type[] Args { get; } =
   [
-    typeof(ManshellAnyArg),
+    typeof(object),
     typeof(int),
-    typeof(ManshellAnyArg),
+    typeof(object),
   ];
   public override string[] Names { get; } = ["set-at", "set{}"];
   public override int MinimumArgs => 3;

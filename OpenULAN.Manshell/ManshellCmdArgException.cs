@@ -19,19 +19,20 @@ public class ManshellCmdArgException : Exception
     sb.Append($"At [{cmd.Names[0]}] (");
     for (int i = 0; i < cmd.Args.Length; i++)
     {
+      string type = ManshellArg.GetName(cmd.Args[i]);
       if (i != 0)
       {
         sb.Append(", ");
       }
       if (i == arg)
       {
-        sb.Append("<<");
-        sb.Append(cmd.Args[i].FullName);
-        sb.Append(">>");
+        sb.Append("**");
+        sb.Append(type);
+        sb.Append("**");
       }
       else
       {
-        sb.Append(cmd.Args[i].FullName);
+        sb.Append(type);
       }
     }
     sb.Append("): ");

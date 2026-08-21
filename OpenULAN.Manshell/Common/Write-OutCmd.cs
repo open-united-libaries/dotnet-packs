@@ -4,7 +4,7 @@ public sealed class Write_OutCmd : ManshellCmd
 {
   public override Type[] Args { get; } =
   [
-    typeof(ManshellAnyArg),
+    typeof(object),
   ];
   public override string[] Names { get; } = ["write-out"];
   public override int MinimumArgs => 1;

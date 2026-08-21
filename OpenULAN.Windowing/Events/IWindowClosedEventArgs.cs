@@ -4,3 +4,5 @@ public interface IWindowClosedEventArgs
 {
 
 }
+
+public delegate void WindowClosedEventHandler();

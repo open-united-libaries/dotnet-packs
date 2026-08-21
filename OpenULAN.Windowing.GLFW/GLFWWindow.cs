@@ -3,6 +3,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using OpenULAN.Windowing.Desktop;
+using OpenULAN.Windowing.Desktop.Events;
+using OpenULAN.Windowing.Events;
 using Lib = Silk.NET.GLFW;
 
 namespace OpenULAN.Windowing.GLFW;
@@ -40,7 +42,7 @@ public class GLFWWindow : IDesktopWindow
     Glfw.SetWindowFocusCallback(HandlePtr, OnFocused);
     Glfw.SetWindowIconifyCallback(HandlePtr, OnMinimize);
     Glfw.SetWindowMaximizeCallback(HandlePtr, OnMaximize);
-    Glfw.SetWindowRefreshCallback(HandlePtr, OnRedraw);
+    Glfw.SetWindowRefreshCallback(HandlePtr, OnRefresh);
   }
 
   private AtomicDWord32 AtomicSize;
@@ -140,14 +142,20 @@ public class GLFWWindow : IDesktopWindow
       Interlocked.Exchange(ref AtomicTitle, value);
       unsafe { Glfw.SetWindowTitle(HandlePtr, value); }
 
-      Backend.TitleEvent.Title = value;
-      PostEvent(Backend.TitleEvent);
+      TitleChanged?.Invoke(value);
+
+      var e = Event;
+      if (e != null)
+      {
+        Backend.TitleEvent.Title = value;
+        e(Backend.TitleEvent);
+      }
     }
   }
 
   private volatile nint AtomicHandlePtr;
   private unsafe Lib.WindowHandle* HandlePtr => (Lib.WindowHandle*)AtomicHandlePtr;
-  public WindowHandle Handle => new((ulong)AtomicHandlePtr);
+  public WindowHandle Handle => default;
 
   private volatile bool AtomicIsVisible;
   public bool IsVisible => AtomicIsVisible;
@@ -162,10 +170,19 @@ public class GLFWWindow : IDesktopWindow
 
 
   public event Action<WindowEventArgs>? Event;
+  public event Action<EventArgs>? OtherEvent;
+  public event WindowResizedEventHandler? Resized;
+  public event WindowVisibilityEventHandler? VisibilityChanged;
+  public event WindowFocusEventHandler? FocusChanged;
+  public event WindowUpdateEventHandler? Updated;
+  public event WindowClosingEventHandler? Closing;
+  public event WindowClosedEventHandler? Closed;
+  public event WindowMovedEventHandler? Moved;
+  public event WindowTitleEventHandler? TitleChanged;
 
   private volatile bool AtomicShouldClose;
   public bool ShouldClose => AtomicShouldClose;
-  public unsafe bool Update()
+  public bool Update()
   {
     if (!IsOpen)
     {
@@ -174,8 +191,11 @@ public class GLFWWindow : IDesktopWindow
     if (AtomicShouldClose)
     {
       Destroy();
+      return false;
     }
-    return IsOpen;
+
+    Updated?.Invoke();
+    return true;
   }
 
   public unsafe void Close()
@@ -205,7 +225,8 @@ public class GLFWWindow : IDesktopWindow
     AtomicPosition = default;
     AtomicSize = default;
 
-    PostEvent(Backend.ClosedEvent);
+    Closed?.Invoke();
+    Event?.Invoke(Backend.ClosedEvent);
     Backend.RemoveWindow(this);
   }
 
@@ -231,7 +252,7 @@ public class GLFWWindow : IDesktopWindow
     OnVisibility(true);
   }
 
-  public unsafe void RequestFocus()
+  public unsafe void Focus()
   {
     if (!IsOpen)
     {
@@ -241,12 +262,15 @@ public class GLFWWindow : IDesktopWindow
     Glfw.FocusWindow(HandlePtr);
   }
 
-  public void RequestRedraw()
+  public void PostEvent(WindowEventArgs args)
   {
     if (!IsOpen)
     {
       return;
     }
+    Glfw.PostEmptyEvent();
+
+    Event?.Invoke(args);
   }
 
 
@@ -255,8 +279,14 @@ public class GLFWWindow : IDesktopWindow
   {
     Interlocked.Exchange(ref AtomicIsVisible, isVisible);
 
-    Backend.VisibilityEvent.IsVisible = isVisible;
-    PostEvent(Backend.VisibilityEvent);
+    VisibilityChanged?.Invoke(isVisible);
+
+    var e = Event;
+    if (e != null)
+    {
+      Backend.VisibilityEvent.IsVisible = isVisible;
+      e(Backend.VisibilityEvent);
+    }
   }
 
 
@@ -264,50 +294,77 @@ public class GLFWWindow : IDesktopWindow
   {
     Interlocked.Exchange(ref AtomicIsVisible, !minimized);
 
-    Backend.VisibilityUserEvent.IsVisible = !minimized;
-    PostEvent(Backend.VisibilityUserEvent);
+    VisibilityChanged?.Invoke(!minimized);
+
+    var e = Event;
+    if (e != null)
+    {
+      Backend.VisibilityUserEvent.IsVisible = !minimized;
+      e(Backend.VisibilityUserEvent);
+    }
   }
 
   private unsafe void OnMaximize(Lib.WindowHandle* handle, bool maximized)
   {
   }
 
-  private unsafe void OnRedraw(Lib.WindowHandle* handle)
+  private unsafe void OnRefresh(Lib.WindowHandle* handle)
   {
-    PostEvent(Backend.RedrawEvent);
     Glfw.PostEmptyEvent();
+
+    Event?.Invoke(Backend.RedrawEvent);
   }
 
 
   private unsafe void OnClosing(Lib.WindowHandle* handle)
   {
-    Backend.ClosingUserEvent.Close = true;
-    PostEvent(Backend.ClosingUserEvent);
+    bool close = true;
 
-    if (!Backend.ClosingUserEvent.Close)
+    Closing?.Invoke(out close);
+
+    var e = Event;
+    if (e != null)
+    {
+      Backend.ClosingUserEvent.Close = close;
+      e(Backend.ClosingUserEvent);
+      close = Backend.ClosingUserEvent.Close;
+    }
+
+    if (!close)
     {
       Glfw.SetWindowShouldClose(handle, false);
       return;
     }
-    Glfw.PostEmptyEvent();
-
     Interlocked.Exchange(ref AtomicShouldClose, true);
+    Glfw.PostEmptyEvent();
   }
 
   private unsafe void OnFocused(Lib.WindowHandle* handle, bool isFocused)
   {
     Interlocked.Exchange(ref AtomicIsFocused, isFocused);
 
-    Backend.FocusedEvent.IsFocused = isFocused;
-    PostEvent(Backend.FocusedEvent);
+    FocusChanged?.Invoke(isFocused);
+
+    var e = Event;
+    if (e != null)
+    {
+      Backend.FocusedEvent.IsFocused = isFocused;
+      e(Backend.FocusedEvent);
+    }
   }
 
   private unsafe void OnMoved(Lib.WindowHandle* handle, int x, int y)
   {
     SetAtomicPosition((x, y));
 
-    Backend.MovedEvent.Position = (x, y);
-    PostEvent(Backend.MovedEvent);
+    Moved?.Invoke(x, y);
+
+    var e = Event;
+    if (e != null)
+    {
+      Backend.MovedEvent.Position = (x, y);
+      e(Backend.MovedEvent);
+    }
   }
 
   private unsafe void OnResized(Lib.WindowHandle* handle, int width, int height)
@@ -318,15 +375,13 @@ public class GLFWWindow : IDesktopWindow
     }
     SetAtomicSize((width, height));
 
-    Backend.ResizedEvent.Size = (width, height);
-    PostEvent(Backend.ResizedEvent);
-  }
+    Resized?.Invoke(width, height);
 
-
-  [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private void PostEvent(WindowEventArgs args)
-  {
     var e = Event;
-    e?.Invoke(args);
+    if (e != null)
+    {
+      Backend.ResizedEvent.Size = (width, height);
+      e(Backend.ResizedEvent);
+    }
   }
 }

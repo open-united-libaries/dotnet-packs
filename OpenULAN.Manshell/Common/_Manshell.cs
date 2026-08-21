@@ -1,12 +1,17 @@
+using System.Numerics;
+
 namespace OpenULAN.Manshell.Common;
 
 public static class Manshell
 {
-  public static IReadOnlyList<ManshellCmd> Standard { get; } =
+  public static IReadOnlyList<ManshellCmd> Common { get; } =
   [
+    new HelpCmd(),
     new CallCmd(),
     new ClearCmd(),
     new ExitCmd(),
+    new CmdCmd(),
+    new WhileCmd(),
 
     new GetCmd(),
     new Get_AtCmd(),

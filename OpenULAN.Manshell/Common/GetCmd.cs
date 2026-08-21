@@ -8,9 +8,9 @@ public sealed class GetCmd : ManshellCmd
 {
   public override Type[] Args { get; } =
   [
-    typeof(ManshellAnyArg),
-    typeof(ManshellNameArg),
-    typeof(ManshellNameArg),
+    typeof(object),
+    typeof(ManshellNamedArg),
+    typeof(ManshellNamedArg),
   ];
   public override string[] Names { get; } = ["get"];
   public override int MinimumArgs => 1;

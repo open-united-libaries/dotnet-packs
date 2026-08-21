@@ -14,6 +14,7 @@ internal static class ConsoleReader
 
   public static string ReadColoredLine()
   {
+
     var input = new StringBuilder();
     int cursor = 0;
 
@@ -155,6 +156,28 @@ internal static class ConsoleReader
         }
         historyIndex++;
         ReplaceInput(historyIndex == history.Count ? draft : history[historyIndex]);
+        continue;
+      }
+
+      if (key.Key == ConsoleKey.LeftArrow && key.Modifiers.HasFlag(ConsoleModifiers.Control))
+      {
+        int start = FindWordStart(input, cursor);
+        if (start < cursor)
+        {
+          cursor = start;
+          MoveTo(cursor);
+        }
+        continue;
+      }
+
+      if (key.Key == ConsoleKey.RightArrow && key.Modifiers.HasFlag(ConsoleModifiers.Control))
+      {
+        int end = FindWordEnd(input, cursor);
+        if (end > cursor)
+        {
+          cursor = end;
+          MoveTo(cursor);
+        }
         continue;
       }
 

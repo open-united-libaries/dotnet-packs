@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 
 namespace OpenULAN.Manshell;
 
@@ -23,11 +24,11 @@ public abstract class ManshellCmd
     for (int i = 0; i < args.Length; i++)
     {
       var value = args[i].Value;
-      if (Args[i] == typeof(ManshellAnyArg))
+      if (Args[i] == typeof(object))
       {
         continue;
       }
-      if (Args[i] == typeof(ManshellNameArg) && args[i].IsName)
+      if (Args[i] == typeof(ManshellNamedArg) && args[i].IsName)
       {
         continue;
       }
@@ -54,4 +55,36 @@ public abstract class ManshellCmd
   }
 
   protected abstract object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args);
+
+  public string GetHelp()
+  {
+    StringBuilder help = new();
+    help.Append(GetType().Name);
+    help.Append(":  ");
+    for (uint i = 0; i < Names.Length; i++)
+    {
+      if (i > 0)
+      {
+        help.Append(" | ");
+      }
+      help.Append(Names[i]);
+    }
+    uint a;
+    for (a = 0; a < Args.Length; a++)
+    {
+      if (a == MinimumArgs + 1)
+      {
+        help.Append(" [");
+      }
+      help.Append(" <");
+      var name = ManshellArg.GetName(Args[a]);
+      help.Append(name);
+      help.Append('>');
+    }
+    if (a > MinimumArgs + 1)
+    {
+      help.Append(" ]");
+    }
+    return help.ToString();
+  }
 }

@@ -145,14 +145,39 @@ internal static class Parser
       return new(default(object));
     }
 
-    if (int.TryParse(literal, out int intValue))
+    if (int.TryParse(literal, out var intValue))
     {
       return new(intValue);
     }
 
-    if (double.TryParse(literal, out double doubleValue))
+    if (long.TryParse(literal, out var longValue))
+    {
+      return new(longValue);
+    }
+
+    if (uint.TryParse(literal, out var uintValue))
+    {
+      return new(uintValue);
+    }
+
+    if (ulong.TryParse(literal, out var ulongValue))
+    {
+      return new(ulongValue);
+    }
+
+    if (double.TryParse(literal, out var doubleValue))
     {
       return new(doubleValue);
+    }
+
+    if (float.TryParse(literal, out var floatValue))
+    {
+      return new(floatValue);
+    }
+
+    if (bool.TryParse(literal, out var boolValue))
+    {
+      return new(boolValue);
     }
 
     return new(literal.ToString());

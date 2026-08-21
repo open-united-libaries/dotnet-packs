@@ -6,6 +6,15 @@ namespace OpenULAN.Manshell;
 
 public class ManshellConsole : IManshellOutput
 {
+  public void PrintPath()
+  {
+    Console.ForegroundColor = ConsoleColor.DarkGray;
+    Console.Write(Directory.GetCurrentDirectory());
+    Console.ForegroundColor = ConsoleColor.Yellow;
+    Console.Write(" >_ ");
+    Console.ResetColor();
+  }
+
   public string ReadLine()
   {
     return ConsoleReader.ReadColoredLine();

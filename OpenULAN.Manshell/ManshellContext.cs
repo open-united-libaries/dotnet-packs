@@ -19,15 +19,20 @@ public class ManshellContext
 
   private readonly Dictionary<string, object?> NamedVarsDict;
   private readonly Dictionary<string, object?>.AlternateLookup<ReadOnlySpan<char>> NamedVars;
+  private readonly Dictionary<string, ManshellCmd> CommandsDict;
+  private readonly HashSet<ManshellCmd> CommandsSet;
   private readonly Dictionary<string, ManshellCmd>.AlternateLookup<ReadOnlySpan<char>> Commands;
   public ManshellContext()
   {
-    NamedVarsDict = new Dictionary<string, object?>();
+    NamedVarsDict = new();
     NamedVars = NamedVarsDict.GetAlternateLookup<ReadOnlySpan<char>>();
-    Commands = new Dictionary<string, ManshellCmd>().GetAlternateLookup<ReadOnlySpan<char>>();
+    CommandsSet = new();
+    CommandsDict = new();
+    Commands = CommandsDict.GetAlternateLookup<ReadOnlySpan<char>>();
   }
 
   public IReadOnlyDictionary<string, object?> Vars => NamedVarsDict;
+  public IReadOnlySet<ManshellCmd> Cmds => CommandsSet;
 
 
 
@@ -75,17 +80,22 @@ public class ManshellContext
     where TCmd : ManshellCmd, new()
   {
     TCmd cmd = new();
-    foreach (var name in cmd.Names)
-    {
-      Commands[name] = cmd;
-    }
+    AddCmd(cmd);
   }
 
   public void AddCmd(ManshellCmd cmd)
   {
+    if (!CommandsSet.Add(cmd))
+    {
+      return;
+    }
+
     foreach (var name in cmd.Names)
     {
-      Commands[name] = cmd;
+      if (!Commands.TryAdd(name, cmd))
+      {
+        throw new InvalidOperationException("Name collision on Manshell commands");
+      }
     }
   }
 
@@ -93,10 +103,7 @@ public class ManshellContext
   {
     foreach (var cmd in cmds)
     {
-      foreach (var name in cmd.Names)
-      {
-        Commands[name] = cmd;
-      }
+      AddCmd(cmd);
     }
   }
 
@@ -117,9 +124,14 @@ public class ManshellContext
     where TCmd : ManshellCmd, new()
   {
     TCmd cmd = new();
+    ManshellCmd? cmdInst = null;
     foreach (var name in cmd.Names)
     {
-      Commands.Remove(name);
+      Commands.Remove(name, out _, out cmdInst);
+    }
+    if (cmdInst != null)
+    {
+      CommandsSet.Remove(cmdInst);
     }
   }
 

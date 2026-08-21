@@ -8,6 +8,9 @@
   <Project Path="OpenULAN.Audio/OpenULAN.Audio.csproj" />
   <Project Path="OpenULAN.Devices/OpenULAN.Devices.csproj" />
   <Project Path="OpenULAN.Manshell/OpenULAN.Manshell.csproj" />
+  <Project Path="OpenULAN.Mathematics/OpenULAN.Mathematics.csproj" />
+  <Project Path="OpenULAN.Utility.Collections/OpenULAN.Utility.Collections.csproj" />
+  <Project Path="OpenULAN.Utility.RefCounted/OpenULAN.Utility.RefCounted.csproj" />
   <Project Path="OpenULAN.Windowing.GLFW/OpenULAN.Windowing.GLFW.csproj" />
   <Project Path="OpenULAN.Windowing/OpenULAN.Windowing.csproj" />
 </Solution>

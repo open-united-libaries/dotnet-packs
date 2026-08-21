@@ -14,6 +14,7 @@ public readonly struct ManshellArg
     IsName = true;
   }
 
+
   public object? Value { get; }
   public bool IsName { get; }
   public string Name
@@ -27,7 +28,21 @@ public readonly struct ManshellArg
       return x;
     }
   }
+
+  public static string GetName(Type arg)
+  {
+    if (arg == typeof(ManshellNamedArg))
+    {
+      return "$identifier";
+    }
+    if (arg == typeof(ManshellInfiniteArgs))
+    {
+      return "...";
+    }
+    return arg.FullName ?? arg.Name;
+  }
+
 }
 
-public static class ManshellNameArg;
-public static class ManshellAnyArg;
+public static class ManshellNamedArg;
+public static class ManshellInfiniteArgs;

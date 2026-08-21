@@ -6,7 +6,7 @@ public sealed class New_ArrayCmd : ManshellCmd
   [
     typeof(Type),
     typeof(object[]),
-    typeof(ManshellNameArg),
+    typeof(ManshellNamedArg),
   ];
   public override string[] Names { get; } = ["new-array", "new{}"];
   public override int MinimumArgs => 2;

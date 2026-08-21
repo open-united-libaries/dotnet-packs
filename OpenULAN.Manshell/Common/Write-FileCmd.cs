@@ -5,7 +5,7 @@ public sealed class Write_FileCmd : ManshellCmd
   public override Type[] Args { get; } =
   [
     typeof(string),
-    typeof(ManshellAnyArg),
+    typeof(object),
   ];
   public override string[] Names { get; } = ["write-file"];
   public override int MinimumArgs => 2;

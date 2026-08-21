@@ -4,7 +4,7 @@ public sealed class Read_InCmd : ManshellCmd
 {
   public override Type[] Args { get; } =
   [
-    typeof(ManshellNameArg),
+    typeof(ManshellNamedArg),
   ];
   public override string[] Names { get; } = ["read-in"];
   public override int MinimumArgs => 0;

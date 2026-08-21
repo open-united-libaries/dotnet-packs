@@ -1,3 +1,5 @@
+using OpenULAN.Windowing.Events;
+
 namespace OpenULAN.Windowing;
 
 public interface IWindow
@@ -11,10 +13,18 @@ public interface IWindow
   void Show();
   void Hide();
   bool Update();
+  void PostEvent(WindowEventArgs args);
   void Close();
   void Destroy();
-  void RequestFocus();
-  void RequestRedraw();
+  void Focus();
 
   event Action<WindowEventArgs>? Event;
+  event Action<EventArgs>? OtherEvent;
+
+  event WindowResizedEventHandler? Resized;
+  event WindowVisibilityEventHandler? VisibilityChanged;
+  event WindowFocusEventHandler? FocusChanged;
+  event WindowUpdateEventHandler? Updated;
+  event WindowClosingEventHandler? Closing;
+  event WindowClosedEventHandler? Closed;
 }

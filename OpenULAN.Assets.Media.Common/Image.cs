@@ -38,4 +38,9 @@ public class Image : IImage
 
   public ImageSlice SliceSize(int width, int height)
     => Slice(0, 0, width, height);
+
+  public ValueImage ToValueImage()
+  {
+    return new(Bytes, Size.Width, Size.Height, Channels, BytesPerChannel);
+  }
 }

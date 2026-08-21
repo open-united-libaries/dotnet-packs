@@ -4,9 +4,9 @@ public sealed class SetCmd : ManshellCmd
 {
   public override Type[] Args { get; } =
   [
-    typeof(ManshellAnyArg),
-    typeof(ManshellAnyArg),
-    typeof(ManshellAnyArg),
+    typeof(object),
+    typeof(object),
+    typeof(object),
   ];
   public override string[] Names { get; } = ["set"];
   public override int MinimumArgs => 2;

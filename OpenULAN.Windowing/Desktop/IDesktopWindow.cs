@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using OpenULAN.Windowing.Desktop.Events;
 
 namespace OpenULAN.Windowing.Desktop;
 
@@ -14,4 +15,7 @@ public interface IDesktopWindow : IWindow
   (int X, int Y) Position { get; set; }
   string Title { get; set; }
   bool IsResizeable { get; }
+
+  event WindowMovedEventHandler? Moved;
+  event WindowTitleEventHandler? TitleChanged;
 }

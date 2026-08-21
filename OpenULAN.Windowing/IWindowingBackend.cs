@@ -10,6 +10,7 @@ public interface IWindowingBackend<out TWindowContract, in TWindowProps> : IWind
 public interface IWindowingBackend<out TWindowContract> : IDisposable
   where TWindowContract : IWindow
 {
+  event Action<Exception>? Error;
   bool IsSupported { get; }
   int OpenCount { get; }
   TWindowContract OpenWindow();
