@@ -1,16 +1,17 @@
 <Solution>
   <Project Path="Game/Game.csproj" />
+  <Project Path="OpenUL.Windowing/OpenUL.Windowing.csproj" />
   <Project Path="RealGame/RealGame.vbproj" />
-  <Project Path="OpenULAN.Assets.Media.Common/OpenULAN.Assets.Media.Common.csproj" />
-  <Project Path="OpenULAN.Assets.Media.STB/OpenULAN.Assets.Media.STB.csproj" />
-  <Project Path="OpenULAN.Assets.Media/OpenULAN.Assets.Media.csproj" />
-  <Project Path="OpenULAN.Assets/OpenULAN.Assets.csproj" />
-  <Project Path="OpenULAN.Audio/OpenULAN.Audio.csproj" />
-  <Project Path="OpenULAN.Devices/OpenULAN.Devices.csproj" />
-  <Project Path="OpenULAN.Manshell/OpenULAN.Manshell.csproj" />
-  <Project Path="OpenULAN.Mathematics/OpenULAN.Mathematics.csproj" />
-  <Project Path="OpenULAN.Utility.Collections/OpenULAN.Utility.Collections.csproj" />
-  <Project Path="OpenULAN.Utility.RefCounted/OpenULAN.Utility.RefCounted.csproj" />
-  <Project Path="OpenULAN.Windowing.GLFW/OpenULAN.Windowing.GLFW.csproj" />
-  <Project Path="OpenULAN.Windowing/OpenULAN.Windowing.csproj" />
+  <Project Path="OpenUL.Assets.Media.Common/OpenUL.Assets.Media.Common.csproj" />
+  <Project Path="OpenUL.Assets.Media.STB/OpenUL.Assets.Media.STB.csproj" />
+  <Project Path="OpenUL.Assets.Media/OpenUL.Assets.Media.csproj" />
+  <Project Path="OpenUL.Assets/OpenUL.Assets.csproj" />
+  <Project Path="OpenUL.Audio/OpenUL.Audio.csproj" />
+  <Project Path="OpenUL.Devices/OpenUL.Devices.csproj" />
+  <Project Path="OpenUL.Graphics.Vulkan/OpenUL.Graphics.Vulkan.csproj" />
+  <Project Path="OpenUL.Manshell/OpenUL.Manshell.csproj" />
+  <Project Path="OpenUL.Mathematics/OpenUL.Mathematics.csproj" />
+  <Project Path="OpenUL.Utility.Collections/OpenUL.Utility.Collections.csproj" />
+  <Project Path="OpenUL.Utility.RefCounted/OpenUL.Utility.RefCounted.csproj" />
+  <Project Path="OpenUL.Windowing.GLFW/OpenUL.Windowing.GLFW.csproj" />
 </Solution>

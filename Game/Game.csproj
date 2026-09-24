@@ -8,14 +8,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../OpenULAN.Assets.Media.Common/OpenULAN.Assets.Media.Common.csproj" />
-    <ProjectReference Include="../OpenULAN.Assets.Media/OpenULAN.Assets.Media.csproj" />
-    <ProjectReference Include="../OpenULAN.Assets/OpenULAN.Assets.csproj" />
-    <ProjectReference Include="../OpenULAN.Utility.Collections/OpenULAN.Utility.Collections.csproj" />
-    <ProjectReference Include="../OpenULAN.Utility.RefCounted/OpenULAN.Utility.RefCounted.csproj" />
-    <ProjectReference Include="../OpenULAN.Windowing.GLFW/OpenULAN.Windowing.GLFW.csproj" />
-    <ProjectReference Include="../OpenULAN.Windowing/OpenULAN.Windowing.csproj" />
-    <ProjectReference Include="..\OpenULAN.Manshell\OpenULAN.Manshell.csproj" />
+    <ProjectReference Include="../OpenUL.Assets.Media.Common/OpenUL.Assets.Media.Common.csproj" />
+    <ProjectReference Include="../OpenUL.Assets.Media.STB/OpenUL.Assets.Media.STB.csproj" />
+    <ProjectReference Include="../OpenUL.Assets.Media/OpenUL.Assets.Media.csproj" />
+    <ProjectReference Include="../OpenUL.Assets/OpenUL.Assets.csproj" />
+    <ProjectReference Include="../OpenUL.Utility.Collections/OpenUL.Utility.Collections.csproj" />
+    <ProjectReference Include="../OpenUL.Utility.RefCounted/OpenUL.Utility.RefCounted.csproj" />
+    <ProjectReference Include="../OpenUL.Windowing.GLFW/OpenUL.Windowing.GLFW.csproj" />
+    <ProjectReference Include="../OpenUL.Windowing/OpenUL.Windowing.csproj" />
+    <ProjectReference Include="..\OpenUL.Manshell\OpenUL.Manshell.csproj" />
   </ItemGroup>
 
 </Project>
