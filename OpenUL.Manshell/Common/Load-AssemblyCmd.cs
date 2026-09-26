@@ -13,7 +13,7 @@ public sealed class Load_AssemblyCmd : ManshellCmd
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
-    var path = args[0].Value as string ?? throw new InvalidOperationException();
+    var path = context.GetValue(args[0]) as string ?? throw new InvalidOperationException();
 
     Assembly asm;
     try

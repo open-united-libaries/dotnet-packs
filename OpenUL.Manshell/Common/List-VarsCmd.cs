@@ -8,11 +8,10 @@ public sealed class List_VarsCmd : ManshellCmd
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
-    var names = new List<string>();
     foreach (var pair in context.Vars)
     {
-      names.Add($"{pair.Key} = {pair.Value}");
+      context.Console.StdOut.WriteLine($"{pair.Key} = {pair.Value}");
     }
-    return names;
+    return null;
   }
 }

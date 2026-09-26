@@ -6,16 +6,11 @@ namespace OpenUL.Manshell;
 public class ManshellRuntime
 {
   public ManshellContext Context { get; }
-  public IManshellConsole Console { get; }
   public bool IsRunning => Context.IsRunning;
 
-  public ManshellRuntime(IManshellConsole console)
-  : this(console, new(console.StdOut, console.StdIn))
-  { }
-
-  public ManshellRuntime(IManshellConsole output, ManshellContext ctx)
+  public ManshellRuntime() : this(new ManshellContext()) { }
+  public ManshellRuntime(ManshellContext ctx)
   {
-    Console = output;
     Context = ctx;
   }
 
@@ -49,13 +44,13 @@ public class ManshellRuntime
 
       if (Context.LastException != null)
       {
-        Console.PrintException(Context.LastException);
+        Context.Console.PrintException(Context.LastException);
         continue;
       }
     }
     if (Context.LastException == null && Context.LastResult != null)
     {
-      Console.PrintResult(Context.LastResult);
+      Context.Console.PrintResult(Context.LastResult);
     }
     Context.ClearException();
   }

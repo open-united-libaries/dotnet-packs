@@ -1,7 +1,11 @@
 <Solution>
+  <Folder Name="/manshell/">
+    <Project Path="lib2/lib2.csproj" />
+  </Folder>
   <Project Path="Game/Game.csproj" />
   <Project Path="OpenUL.Windowing/OpenUL.Windowing.csproj" />
   <Project Path="RealGame/RealGame.vbproj" />
+  <Project Path="manshell/manshell.csproj" />
   <Project Path="OpenUL.Assets.Media.Common/OpenUL.Assets.Media.Common.csproj" />
   <Project Path="OpenUL.Assets.Media.STB/OpenUL.Assets.Media.STB.csproj" />
   <Project Path="OpenUL.Assets.Media/OpenUL.Assets.Media.csproj" />

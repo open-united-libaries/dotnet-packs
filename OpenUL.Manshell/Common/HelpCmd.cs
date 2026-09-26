@@ -10,7 +10,7 @@ public sealed class HelpCmd : ManshellCmd
 {
   public override Type[] Args { get; } =
   [
-    typeof(ManshellCmd),
+    typeof(object),
   ];
   public override int MinimumArgs => 0;
   public override string[] Names { get; } = ["help", "?"];
@@ -21,13 +21,55 @@ public sealed class HelpCmd : ManshellCmd
     {
       foreach (var cmd in context.Cmds)
       {
-        Console.WriteLine(cmd.GetHelp());
+        PrintHelp(context.Console, cmd);
       }
       return null;
     }
 
-    var question = args[0].Value as ManshellCmd ?? throw new InvalidOperationException("Expected a Manshell command object");
-    Console.WriteLine(question.GetHelp());
+    var cmdsuper = context.GetValue(args[0]);
+    var question = cmdsuper as ManshellCmd ?? throw new InvalidOperationException($"Expected a Manshell command, got {cmdsuper?.GetType().BaseType} instead");
+    PrintHelp(context.Console, question);
     return null;
+  }
+
+  public static void PrintHelp(IManshellConsole console, ManshellCmd cmd)
+  {
+    for (uint i = 0; i < cmd.Names.Length; i++)
+    {
+      if (i > 0)
+      {
+        console.Foreground = ConsoleColor.Gray;
+        console.StdOut.Write(" | ");
+      }
+      console.Foreground = ConsoleColor.DarkBlue;
+      console.StdOut.Write(cmd.Names[i]);
+    }
+    uint a;
+    for (a = 0; a < cmd.Args.Length; a++)
+    {
+      if (a == cmd.MinimumArgs + 1)
+      {
+        console.Foreground = ConsoleColor.Yellow;
+        console.StdOut.Write(" [");
+      }
+      console.Foreground = ConsoleColor.DarkGray;
+      console.StdOut.Write(" <");
+
+      var arg = ManshellArg.GetArgDisplay(cmd.Args[a]);
+      console.Foreground = arg.Special
+        ? ConsoleColor.Magenta
+        : ConsoleColor.DarkCyan;
+
+      console.StdOut.Write(arg.Text);
+      console.Foreground = ConsoleColor.DarkGray;
+      console.StdOut.Write('>');
+    }
+    if (a > cmd.MinimumArgs + 1)
+    {
+      console.Foreground = ConsoleColor.Yellow;
+      console.StdOut.Write(" ]");
+    }
+    console.ResetColor();
+    console.StdOut.WriteLine();
   }
 }

@@ -11,7 +11,7 @@ public sealed class Set_DirCmd : ManshellCmd
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
-    Directory.SetCurrentDirectory(args[0].Value as string ?? string.Empty);
+    Directory.SetCurrentDirectory(context.GetValue(args[0]) as string ?? string.Empty);
     return null;
   }
 }

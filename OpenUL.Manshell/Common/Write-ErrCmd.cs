@@ -15,7 +15,7 @@ public sealed class Write_ErrCmd : ManshellCmd
     object? value = context.GetValue(valueArg);
 
 
-    Console.Error.WriteLine(value);
+    context.Console.StdErr.WriteLine(value);
     return null;
   }
 }

@@ -19,18 +19,18 @@ public class ManshellContext
   public void Throw(Exception ex) => LastException = ex;
   public void ClearException() => LastException = null;
 
-  public TextWriter StdOut { get; }
-  public TextReader StdIn { get; }
+  public IManshellConsole Console { get; }
 
   private readonly Dictionary<string, object?> NamedVarsDict;
   private readonly Dictionary<string, object?>.AlternateLookup<ReadOnlySpan<char>> NamedVars;
   private readonly Dictionary<string, ManshellCmd> CommandsDict;
   private readonly HashSet<ManshellCmd> CommandsSet;
   private readonly Dictionary<string, ManshellCmd>.AlternateLookup<ReadOnlySpan<char>> Commands;
-  public ManshellContext(TextWriter stdout, TextReader stdin)
+
+  public ManshellContext() : this(new ManshellConsole()) { }
+  public ManshellContext(IManshellConsole console)
   {
-    StdOut = stdout;
-    StdIn = stdin;
+    Console = console;
 
     NamedVarsDict = new();
     NamedVars = NamedVarsDict.GetAlternateLookup<ReadOnlySpan<char>>();
@@ -154,7 +154,7 @@ public class ManshellContext
   public object? GetValue(ManshellArg arg)
   {
     return arg.IsName
-      ? GetVar(arg.Name)
+      ? GetVar(arg.Name) ?? arg.Name
       : arg.Value;
   }
 }

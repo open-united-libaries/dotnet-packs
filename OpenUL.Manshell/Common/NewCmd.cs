@@ -23,7 +23,7 @@ public sealed class NewCmd : ManshellCmd
       return null;
     }
 
-    var ctorParams = args[1].Value as object?[] ?? throw new InvalidOperationException();
+    var ctorParams = context.GetValue(args[1]) as object?[] ?? throw new InvalidOperationException();
     var typeParams = new Type[ctorParams.Length];
     for (int i = 0; i < ctorParams.Length; i++)
     {

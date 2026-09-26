@@ -290,116 +290,161 @@ internal static class ConsoleReader
 
   private static ConsoleColor GetColor(ReadOnlySpan<char> typedSoFar, char c)
   {
-    if (c is Syntax.TypeStart or Syntax.TypeEnd or Syntax.ArrayStart or Syntax.ArrayEnd)
-    {
-      return ConsoleColor.DarkGray;
-    }
+    var (scopes, argIndex, inToken, tokenStart) = ScanState(typedSoFar);
+    ScopeKind currentScope = scopes.Count > 0 ? scopes[^1] : ScopeKind.None;
 
-    if (char.IsNumber(c))
-    {
-      return ConsoleColor.Green;
-    }
-
+    // The quote character itself (opening or closing) is always red. Every other
+    // character typed while a string is still open keeps the string's dark-red
+    // color no matter what it looks like - digit, bracket, whatever - so a string
+    // stays a string whether it's top-level or nested inside an array/type.
     if (c is Syntax.StringDelimiter)
     {
       return ConsoleColor.Red;
     }
 
-    var (bracket, argIndex, inToken) = ScanState(typedSoFar);
-
-    if (bracket == ScopeKind.Type)
-    {
-      return ConsoleColor.DarkGreen;
-    }
-
-    if (bracket == ScopeKind.String)
+    if (currentScope == ScopeKind.String)
     {
       return ConsoleColor.DarkRed;
+    }
+
+    if (c is Syntax.TypeStart or Syntax.TypeEnd or Syntax.ArrayStart or Syntax.ArrayEnd)
+    {
+      return ConsoleColor.DarkGray;
+    }
+
+    if (c is Syntax.End)
+    {
+      return ConsoleColor.Yellow;
+    }
+
+    if (currentScope == ScopeKind.Type)
+    {
+      return ConsoleColor.DarkCyan;
+    }
+
+    // Only color a digit green when every character typed so far in this same
+    // token is also a digit. That keeps a bare number like "123" green while
+    // stopping a digit that trails a word, like the "1" in "var1", from being
+    // colored as though it started a fresh number.
+    if (char.IsNumber(c) && IsNumericToken(typedSoFar, tokenStart))
+    {
+      return ConsoleColor.Green;
     }
 
     int effectiveArgIndex = inToken ? argIndex : argIndex + 1;
     return effectiveArgIndex == 0 ? ConsoleColor.DarkBlue : ConsoleColor.White;
   }
 
+  private static bool IsNumericToken(ReadOnlySpan<char> typedSoFar, int tokenStart)
+  {
+    if (tokenStart < 0)
+    {
+      return true;
+    }
+
+    for (int i = tokenStart; i < typedSoFar.Length; i++)
+    {
+      if (!char.IsDigit(typedSoFar[i]))
+      {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
   // Walks the already-typed text using the same token/separator rules as Parser
   // so the live coloring of the next keystroke matches how the line will parse.
-  private static (ScopeKind Bracket, int ArgIndex, bool InToken) ScanState(ReadOnlySpan<char> text)
+  // Scopes are tracked as a stack (rather than a single kind + depth) so nesting
+  // of different bracket kinds resolves correctly - in particular, a string
+  // opened inside an array (or a type) is recognized as a string scope rather
+  // than being swallowed by the outer array/type scope.
+  private static (List<ScopeKind> Scopes, int ArgIndex, bool InToken, int TokenStart) ScanState(ReadOnlySpan<char> text)
   {
-    ScopeKind scope = ScopeKind.None;
-    int depth = 0;
+    var scopes = new List<ScopeKind>();
     int argIndex = -1;
     bool inToken = false;
+    int tokenStart = -1;
 
-    foreach (char c in text)
+    for (int i = 0; i < text.Length; i++)
     {
-      if (scope == ScopeKind.None)
+      char c = text[i];
+      ScopeKind current = scopes.Count > 0 ? scopes[^1] : ScopeKind.None;
+
+      if (current == ScopeKind.None)
       {
         if (c == Syntax.End)
         {
           argIndex = -1;
           inToken = false;
+          tokenStart = -1;
           continue;
         }
         if (c == ' ')
         {
           inToken = false;
+          tokenStart = -1;
           continue;
         }
         if (!inToken)
         {
           argIndex++;
           inToken = true;
+          tokenStart = i;
         }
+
         switch (c)
         {
           case Syntax.TypeStart:
-            scope = ScopeKind.Type;
-            depth = 1;
+            scopes.Add(ScopeKind.Type);
             break;
 
           case Syntax.ArrayStart:
-            scope = ScopeKind.Array;
-            depth = 1;
+            scopes.Add(ScopeKind.Array);
             break;
 
           case Syntax.StringDelimiter:
-            scope = ScopeKind.String;
-            depth = 1;
+            scopes.Add(ScopeKind.String);
             break;
         }
         continue;
       }
 
-      char startCh = scope switch
+      if (current == ScopeKind.String)
       {
-        ScopeKind.Type => Syntax.TypeStart,
-        ScopeKind.Array => Syntax.ArrayStart,
-        ScopeKind.String => Syntax.StringDelimiter,
-        _ => '\0',
-      };
-      char endCh = scope switch
-      {
-        ScopeKind.Type => Syntax.TypeEnd,
-        ScopeKind.Array => Syntax.ArrayEnd,
-        ScopeKind.String => Syntax.StringDelimiter,
-        _ => '\0',
-      };
-
-      if (c == startCh && startCh != endCh)
-      {
-        depth++;
-      }
-      else if (c == endCh)
-      {
-        depth--;
-        if (depth == 0)
+        // Inside a string, only the matching delimiter has any syntactic meaning;
+        // everything else (including bracket characters) is just string content.
+        if (c == Syntax.StringDelimiter)
         {
-          scope = ScopeKind.None;
-          inToken = false;
+          scopes.RemoveAt(scopes.Count - 1);
         }
+        continue;
+      }
+
+      switch (c)
+      {
+        case Syntax.TypeStart:
+          scopes.Add(ScopeKind.Type);
+          break;
+
+        case Syntax.ArrayStart:
+          scopes.Add(ScopeKind.Array);
+          break;
+
+        case Syntax.StringDelimiter:
+          scopes.Add(ScopeKind.String);
+          break;
+
+        case Syntax.TypeEnd when current == ScopeKind.Type:
+          scopes.RemoveAt(scopes.Count - 1);
+          break;
+
+        case Syntax.ArrayEnd when current == ScopeKind.Array:
+          scopes.RemoveAt(scopes.Count - 1);
+          break;
       }
     }
 
-    return (scope, argIndex, inToken);
+    return (scopes, argIndex, inToken, tokenStart);
   }
 }

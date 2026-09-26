@@ -9,12 +9,13 @@ public sealed class List_TypesCmd : ManshellCmd
     typeof(string),
   ];
   public override string[] Names { get; } = ["list-types"];
-  public override int MinimumArgs => 1;
+  public override int MinimumArgs => 0;
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
-    var fragment = args[0].Value as string ?? "";
-    var results = new List<Type>();
+    var fragment = args.Length == 1
+      ? (context.GetValue(args[0]) as string ?? string.Empty)
+      : string.Empty;
 
     foreach (var asm in context.Assemblies)
     {
@@ -32,11 +33,12 @@ public sealed class List_TypesCmd : ManshellCmd
       {
         if (type?.FullName?.Contains(fragment, StringComparison.OrdinalIgnoreCase) == true)
         {
-          results.Add(type);
+          context.Console.PrintObject(type);
+          context.Console.StdOut.WriteLine();
         }
       }
     }
 
-    return results;
+    return null;
   }
 }

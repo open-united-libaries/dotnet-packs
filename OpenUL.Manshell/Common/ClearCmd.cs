@@ -8,7 +8,7 @@ public sealed class ClearCmd : ManshellCmd
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
-    Console.Clear();
+    context.Console.Clear();
     return null;
   }
 }

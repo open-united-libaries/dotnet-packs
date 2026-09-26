@@ -29,17 +29,17 @@ public readonly struct ManshellArg
     }
   }
 
-  public static string GetName(Type arg)
+  public static (string Text, bool Special) GetArgDisplay(Type arg)
   {
     if (arg == typeof(ManshellNamedArg))
     {
-      return "$identifier";
+      return ("$name", true);
     }
     if (arg == typeof(ManshellInfiniteArgs))
     {
-      return "...";
+      return ("...", true);
     }
-    return arg.FullName ?? arg.Name;
+    return (arg.Name, false);
   }
 
 }

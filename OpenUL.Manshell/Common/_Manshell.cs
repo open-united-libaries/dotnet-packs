@@ -10,18 +10,16 @@ public static class ManshellLib
     new CallCmd(),
     new ClearCmd(),
     new ExitCmd(),
+    new ExeCmd(),
     new CmdCmd(),
+
+    new EqualsCmd(),
 
     new GetCmd(),
     new Get_AtCmd(),
-    new Get_TypeCmd(),
 
     new SetCmd(),
     new Set_AtCmd(),
-
-    new List_MembersCmd(),
-    new List_TypesCmd(),
-    new List_VarsCmd(),
 
     new NewCmd(),
     new New_ArrayCmd(),
@@ -30,47 +28,22 @@ public static class ManshellLib
     new Write_OutCmd(),
   ];
 
-  public static IReadOnlyList<ManshellCmd> All { get; } =
+  public static IReadOnlyList<ManshellCmd> Runtime { get; } =
   [
-    new HelpCmd(),
-    new CallCmd(),
-    new ClearCmd(),
-    new ExitCmd(),
-    new CmdCmd(),
-    new WhileCmd(),
-
-    new GetCmd(),
-    new Get_AtCmd(),
-    new Get_DirCmd(),
     new Get_TypeCmd(),
-
-    new SetCmd(),
-    new Set_AtCmd(),
-    new Set_DirCmd(),
+    new Get_BaseCmd(),
 
     new List_AssembliesCmd(),
-    new List_DirCmd(),
     new List_MembersCmd(),
     new List_TypesCmd(),
     new List_VarsCmd(),
+    new List_BasesCmd(),
 
     new Load_AssemblyCmd(),
+    new Load_CmdCmd(),
+    new Load_CmdListCmd(),
 
-    new NewCmd(),
-    new New_ArrayCmd(),
-
-    new Read_FileCmd(),
-    new Read_InCmd(),
-
-    new Write_FileCmd(),
-    new Write_ErrCmd(),
-    new Write_OutCmd(),
-  ];
-
-  public static IReadOnlyList<ManshellCmd> Assembly { get; } =
-  [
-    new List_AssembliesCmd(),
-    new Load_AssemblyCmd(),
+    new Is_TypeCmd(),
   ];
 
   public static IReadOnlyList<ManshellCmd> IO { get; } =

@@ -7,8 +7,7 @@ public static class Shell
 {
   public static void Run((string Name, object? Value)[]? variables = null)
   {
-    ManshellConsole console = new();
-    ManshellRuntime runtime = new(console);
+    ManshellRuntime runtime = new();
     runtime.Context.Assemblies.AddRange(AppDomain.CurrentDomain.GetAssemblies());
     runtime.Context.AddCmds(ManshellLib.Common);
     if (variables != null)
@@ -21,8 +20,7 @@ public static class Shell
 
     while (runtime.IsRunning)
     {
-      console.PrintPath();
-      var command = console.ReadLine();
+      var command = runtime.Context.Console.ReadLine();
       runtime.Execute(command);
     }
   }

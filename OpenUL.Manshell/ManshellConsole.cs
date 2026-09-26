@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO.Enumeration;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
 namespace OpenUL.Manshell;
@@ -8,28 +9,45 @@ public class ManshellConsole : IManshellConsole
 {
   public TextWriter StdOut => Console.Out;
   public TextReader StdIn => Console.In;
+  public TextWriter StdErr => Console.Error;
 
-  public void PrintPath()
+  public void Clear() => Console.Clear();
+  public ConsoleColor Foreground
+  {
+    get => Console.ForegroundColor;
+    set => Console.ForegroundColor = value;
+  }
+  public ConsoleColor Background
+  {
+    get => Console.ForegroundColor;
+    set => Console.ForegroundColor = value;
+  }
+
+  public (int Width, int Height) Size => (Console.WindowWidth, Console.WindowHeight);
+
+  public void ResetColor() => Console.ResetColor();
+  public string ReadLine()
   {
     Console.ForegroundColor = ConsoleColor.DarkGray;
     Console.Write(Directory.GetCurrentDirectory());
     Console.ForegroundColor = ConsoleColor.Yellow;
     Console.Write(" >_ ");
     Console.ResetColor();
-  }
-
-  public string ReadLine()
-  {
     return ConsoleReader.ReadColoredLine();
   }
+
   public void PrintResult(object? obj)
   {
     Console.ForegroundColor = ConsoleColor.DarkMagenta;
-    Console.Write($"{ManshellContext.LastName}");
+    Console.Write($"[{ManshellContext.LastName}]");
     Console.ResetColor();
     Console.Write(" = ");
     PrintObjectCore(obj, 0);
+    Console.WriteLine();
   }
+
+  public void PrintObject(object? obj) => PrintObjectCore(obj, 0);
+
   public void PrintException(Exception ex) => PrintExceptionCore(ex);
   private static void PrintObjectCore(object? obj, int indent)
   {
@@ -45,8 +63,12 @@ public class ManshellConsole : IManshellConsole
         PrintExceptionCore(x);
         return;
 
+      case Type t:
+        PrintType(t);
+        break;
+
       default:
-        Console.WriteLine(obj);
+        Console.Write(obj);
         return;
     }
   }
@@ -93,7 +115,8 @@ public class ManshellConsole : IManshellConsole
   {
     EnumerablePrefixStyle style = EnumerablePrefixStyle.Listed;
 
-    Console.WriteLine(enumerable.GetType());
+    PrintType(enumerable.GetType());
+    Console.WriteLine();
     switch (enumerable)
     {
       case IList:
@@ -114,6 +137,7 @@ public class ManshellConsole : IManshellConsole
         {
           PrintEnumerableElementPrefix(EnumerablePrefixStyle.Keyed, indent + 1, 0, key);
           PrintObjectCore(dict[key], indent + 1);
+          Console.WriteLine();
         }
         return;
 
@@ -123,6 +147,7 @@ public class ManshellConsole : IManshellConsole
         {
           PrintEnumerableElementPrefix(style, indent + 1, i, null);
           PrintObjectCore(obj, indent + 1);
+          Console.WriteLine();
           i++;
         }
         return;
@@ -133,6 +158,12 @@ public class ManshellConsole : IManshellConsole
   {
     Console.ForegroundColor = ConsoleColor.DarkRed;
     Console.WriteLine(ex.ToString());
+    Console.ResetColor();
+  }
+
+  private static void PrintType(Type type)
+  {
+    Console.Write($"\u001b[90m[\u001b[36m{type.Namespace}.{type.Name}\u001b[90m]");
     Console.ResetColor();
   }
 }

@@ -6,7 +6,7 @@ public sealed class Write_OutCmd : ManshellCmd
   [
     typeof(object),
   ];
-  public override string[] Names { get; } = ["write-out"];
+  public override string[] Names { get; } = ["write-out", "write"];
   public override int MinimumArgs => 1;
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
@@ -15,7 +15,7 @@ public sealed class Write_OutCmd : ManshellCmd
     object? value = context.GetValue(valueArg);
 
 
-    Console.Out.WriteLine(value);
+    context.Console.StdOut.WriteLine(value);
     return null;
   }
 }

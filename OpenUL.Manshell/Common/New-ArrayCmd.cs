@@ -22,7 +22,7 @@ public sealed class New_ArrayCmd : ManshellCmd
       return null;
     }
 
-    var items = args[1].Value as object?[] ?? throw new InvalidOperationException();
+    var items = context.GetValue(args[1]) as object?[] ?? throw new InvalidOperationException();
     var array = Array.CreateInstance(elementType, items.Length);
     for (int i = 0; i < items.Length; i++)
     {
