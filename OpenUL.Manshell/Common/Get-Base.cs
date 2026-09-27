@@ -12,7 +12,7 @@ public sealed class Get_BaseCmd : ManshellCmd
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
     var obj = context.GetValue(args[0]);
-    var type = obj as Type ?? obj?.GetType() ?? throw new NullReferenceException("Expected a value");
+    var type = obj as Type ?? obj?.GetType() ?? throw new NullReferenceException("Expected an object or type");
     return type.BaseType;
   }
 }

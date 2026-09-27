@@ -13,7 +13,7 @@ public sealed class Is_TypeCmd : ManshellCmd
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
     var obj = context.GetValue(args[0]);
-    var type = context.GetValue(args[1]) as Type ?? throw new InvalidOperationException("Expected a type");
+    var type = context.GetValue(args[1]) as Type ?? throw new ManshellCmdArgException(this, 0, "Expected a type");
 
     return type.IsInstanceOfType(obj);
   }

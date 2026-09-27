@@ -10,7 +10,7 @@ public static class Rendering
     {
       if (window.IsVisible)
       {
-        Console.WriteLine(window.Size);
+        //Console.WriteLine(window.Size);
       }
     }
   }

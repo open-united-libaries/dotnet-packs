@@ -27,7 +27,7 @@ public sealed class HelpCmd : ManshellCmd
     }
 
     var cmdsuper = context.GetValue(args[0]);
-    var question = cmdsuper as ManshellCmd ?? throw new InvalidOperationException($"Expected a Manshell command, got {cmdsuper?.GetType().BaseType} instead");
+    var question = cmdsuper as ManshellCmd ?? throw new ManshellCmdArgException(this, 0, $"Expected a Manshell command, got {cmdsuper?.GetType().BaseType} instead");
     PrintHelp(context.Console, question);
     return null;
   }

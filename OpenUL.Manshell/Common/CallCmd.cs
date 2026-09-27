@@ -46,7 +46,7 @@ public sealed class CallCmd : ManshellCmd
     // == 3
     if (args.Length == 3)
     {
-      var paramsObjs = args[2].Value as object?[] ?? throw new InvalidOperationException();
+      var paramsObjs = args[2].Value as object?[] ?? throw new ManshellCmdArgException(this, 2, "Expected an object array");
       var paramsTyes = Array.ConvertAll(paramsObjs, (o) => o?.GetType() ?? typeof(object));
       var res = CallMethod(methodName, selfObj, null, paramsTyes, paramsObjs);
       if (res == CallError.Instance)
@@ -59,13 +59,14 @@ public sealed class CallCmd : ManshellCmd
 
     // >= 4
     {
-      var genericArgs = args[2].Value as object[] ?? throw new ManshellCmdArgException(this, 2, "Expected a System.Type array");
-      var genericTypes = Array.ConvertAll(genericArgs, (o) => o.GetType() ?? throw new ManshellCmdArgException(this, 2, "Expected a System.Type array"));
+      var genericArgsObjs = args[2].Value as object?[] ?? throw new ManshellCmdArgException(this, 2, "Expected a System.Type array");
 
-      var paramsObjs = args[3].Value as object?[] ?? throw new InvalidOperationException();
+      var genericArgs = Array.ConvertAll(genericArgsObjs, o => o as Type ?? throw new ManshellCmdArgException(this, 2, "Expected a System.Type array"));
+
+      var paramsObjs = args[3].Value as object?[] ?? throw new ManshellCmdArgException(this, 3, "Expected an object array");
       var paramsTypes = Array.ConvertAll(paramsObjs, (o) => o?.GetType() ?? typeof(object));
 
-      var resultObj = CallMethod(methodName, selfObj, genericTypes, paramsTypes, paramsObjs);
+      var resultObj = CallMethod(methodName, selfObj, genericArgs, paramsTypes, paramsObjs);
 
       return resultObj;
     }
@@ -164,8 +165,7 @@ public sealed class CallCmd : ManshellCmd
     // Then try generic methods with inferred type arguments.
     foreach (var candidate in type.GetMethods())
     {
-      if (candidate.Name != methodName ||
-          !candidate.IsGenericMethodDefinition)
+      if (candidate.Name != methodName || !candidate.IsGenericMethodDefinition)
       {
         continue;
       }
@@ -190,8 +190,7 @@ public sealed class CallCmd : ManshellCmd
         // Simple case: T1, T2, ...
         if (parameterType.IsGenericParameter)
         {
-          inferredTypes[parameterType.GenericParameterPosition] =
-              parameterTypes[i];
+          inferredTypes[parameterType.GenericParameterPosition] = parameterTypes[i];
         }
         else
         {

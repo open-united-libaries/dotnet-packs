@@ -19,7 +19,7 @@ public sealed class CmdCmd : ManshellCmd
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
-    var cmd = context.GetValue(args[0]) as ManshellCmd ?? throw new InvalidOperationException("Expected a Manshell command");
+    var cmd = context.GetValue(args[0]) as ManshellCmd ?? throw new ManshellCmdArgException(this, 0, "Expected a Manshell command");
     cmd.Run(context, args.Slice(1));
 
     return context.LastResult;

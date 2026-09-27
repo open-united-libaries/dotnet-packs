@@ -95,7 +95,7 @@ public sealed class List_MembersCmd : ManshellCmd
 
         context.Console.PrintObject(param.ParameterType);
         context.Console.StdOut.Write(' ');
-        context.Console.Foreground = ConsoleColor.Blue;
+        context.Console.Foreground = ConsoleColor.White;
         context.Console.StdOut.Write(param.Name);
       }
       context.Console.Foreground = ConsoleColor.Yellow;

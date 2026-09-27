@@ -2,6 +2,7 @@
   <Folder Name="/manshell/">
     <Project Path="lib2/lib2.csproj" />
   </Folder>
+  <Project Path="Benchmark.Vectors/Benchmark.Vectors.csproj" />
   <Project Path="Game/Game.csproj" />
   <Project Path="OpenUL.Windowing/OpenUL.Windowing.csproj" />
   <Project Path="RealGame/RealGame.vbproj" />

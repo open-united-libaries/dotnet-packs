@@ -20,7 +20,7 @@ public sealed class ExeCmd : ManshellCmd
 
   protected override object? OnRun(ManshellContext context, ReadOnlySpan<ManshellArg> args)
   {
-    var cmd = args[0].Value as string ?? throw new InvalidOperationException("Expected a Manshell command");
+    var cmd = args[0].Value as string ?? throw new ManshellCmdArgException(this, 0, "Expected a Manshell command");
     Process? p = null;
 
     try

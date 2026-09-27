@@ -1,9 +1,11 @@
-﻿using System.Threading.Channels;
+﻿using System.Drawing;
+using System.Threading.Channels;
 using OpenUL.Assets;
 using OpenUL.Assets.Media.Common;
 using OpenUL.Assets.Media.STB;
 using OpenUL.Manshell;
 using OpenUL.Manshell.Common;
+using OpenUL.Mathematics.Vectors;
 using OpenUL.Windowing.Desktop;
 using OpenUL.Windowing.Events;
 using OpenUL.Windowing.GLFW;
@@ -37,11 +39,11 @@ internal static class Program
     var win = InitWindow(backend);
     var win2 = InitWindow(backend);
 
-
     (string, object?)[] vars =
     [
       (nameof(backend), backend),
       (nameof(win), win),
+      (nameof(win2), win2),
     ];
 
     var manshell = Task.Run(() => Shell.Run(vars));
@@ -66,6 +68,7 @@ internal static class Program
       Title = "Game",
       Resizable = true,
     });
+
 
     win.Closing += (out close) =>
     {

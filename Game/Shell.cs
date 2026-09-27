@@ -10,6 +10,8 @@ public static class Shell
     ManshellRuntime runtime = new();
     runtime.Context.Assemblies.AddRange(AppDomain.CurrentDomain.GetAssemblies());
     runtime.Context.AddCmds(ManshellLib.Common);
+    runtime.Context.AddCmds(ManshellLib.IO);
+    runtime.Context.AddCmds(ManshellLib.Runtime);
     if (variables != null)
     {
       foreach (var var in variables)

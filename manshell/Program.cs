@@ -1,7 +1,10 @@
 ﻿using OpenUL.Manshell;
 using OpenUL.Manshell.Common;
 
-Directory.SetCurrentDirectory(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+if (args.Length >= 1)
+{
+  Directory.SetCurrentDirectory(args[0]);
+}
 
 ManshellRuntime runtime = new();
 runtime.Context.Assemblies.AddRange(AppDomain.CurrentDomain.GetAssemblies());
