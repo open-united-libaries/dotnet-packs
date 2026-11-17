@@ -12,7 +12,7 @@ public interface IWindow
 
   void Show();
   void Hide();
-  bool Update();
+  bool UpdateClient();
   void PostEvent(WindowEventArgs args);
   void Close();
   void Destroy();

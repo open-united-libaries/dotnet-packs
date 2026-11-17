@@ -182,7 +182,7 @@ public class GLFWWindow : IDesktopWindow
 
   private volatile bool AtomicShouldClose;
   public bool ShouldClose => AtomicShouldClose;
-  public bool Update()
+  public bool UpdateClient()
   {
     if (!IsOpen)
     {

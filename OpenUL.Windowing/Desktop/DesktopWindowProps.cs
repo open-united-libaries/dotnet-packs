@@ -1,8 +1,18 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace OpenUL.Windowing.Desktop;
 
 public struct DesktopWindowProps : IWindowProps
 {
-  public DesktopWindowProps() { }
+  [SetsRequiredMembers]
+  public DesktopWindowProps(string title, int width, int height, int? x = null, int? y = null)
+  {
+    Title = title;
+    Size = (width, height);
+    Position = x == null || y == null
+      ? null
+      : (x.Value, y.Value);
+  }
 
   public required (int Width, int Height) Size { get; init; }
   public required string Title { get; init; }

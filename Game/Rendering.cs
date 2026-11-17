@@ -6,7 +6,7 @@ public static class Rendering
 {
   public static void Run(IWindow window)
   {
-    while (window.Update())
+    while (window.UpdateClient())
     {
       if (window.IsVisible)
       {

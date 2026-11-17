@@ -1,22 +1,16 @@
 namespace OpenUL.Windowing;
 
-public interface IWindowingBackend<out TWindowContract, in TWindowProps> : IWindowingBackend<TWindowContract>
-  where TWindowContract : IWindow
-  where TWindowProps : IWindowProps
-{
-  TWindowContract OpenWindow(TWindowProps properties);
-}
-
-public interface IWindowingBackend<out TWindowContract> : IDisposable
-  where TWindowContract : IWindow
+public interface IWindowingBackend<out TWindowContract, in TWindowProps> : IDisposable
+where TWindowContract : IWindow
+where TWindowProps : IWindowProps
 {
   event Action<Exception>? Error;
   bool IsSupported { get; }
   int OpenCount { get; }
-  TWindowContract OpenWindow();
   void PollEvents();
   void WaitEvents();
-  void UpdateAll();
+  void UpdateAllClients();
   void CloseAll();
   void DestroyAll();
+  TWindowContract OpenWindow(TWindowProps properties);
 }

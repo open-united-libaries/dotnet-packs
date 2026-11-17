@@ -4,10 +4,11 @@ using LibGLFW = Silk.NET.GLFW;
 
 namespace OpenUL.Windowing.GLFW;
 
-public sealed class GLFWWindowingBackend : IDesktopWindowingBackend<GLFWWindow>
+public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, DesktopWindowProps>
 {
   private readonly LibGLFW.Glfw Glfw;
   private readonly HashSet<GLFWWindow> OpenWindows = new();
+  internal static GLFWWindowingBackend Instance { get; } = new();
   private GLFWWindowingBackend()
   {
     Glfw = LibGLFW.Glfw.GetApi();
@@ -34,8 +35,6 @@ public sealed class GLFWWindowingBackend : IDesktopWindowingBackend<GLFWWindow>
 
     Error?.Invoke(new GLFWException(description, (GLFWErrorCode)err));
   }
-
-  public static GLFWWindowingBackend Instance { get; } = new();
 
 
   private bool Disposed = false;
@@ -116,11 +115,11 @@ public sealed class GLFWWindowingBackend : IDesktopWindowingBackend<GLFWWindow>
     Glfw.WaitEvents();
   }
 
-  public void UpdateAll()
+  public void UpdateAllClients()
   {
     foreach (var win in OpenWindows)
     {
-      win.Update();
+      win.UpdateClient();
     }
   }
 
@@ -146,7 +145,6 @@ public sealed class GLFWWindowingBackend : IDesktopWindowingBackend<GLFWWindow>
   }
 
   internal Events.WindowClosedEventArgs ClosedEvent { get; } = new();
-  internal Events.WindowClosingEventArgs ClosingEvent { get; } = new();
   internal Events.WindowClosingEventArgs ClosingUserEvent { get; } = new();
   internal Events.WindowFocusEventArgs FocusedEvent { get; } = new();
   internal Events.WindowUpdateEventArgs RedrawEvent { get; } = new();

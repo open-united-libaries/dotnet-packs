@@ -23,16 +23,15 @@ public readonly record struct WindowHandle() : IEquatable<WindowHandle>, IEquali
   private readonly Type? Type;
   private readonly ulong LoWord;
   private readonly ulong HiWord;
-  public bool TryGet<THandle>([NotNullWhen(true)] out THandle? handle)
-    where THandle : IWindowHandle<THandle>
+
+  public THandle? TryGet<THandle>()
+  where THandle : struct, IWindowHandle<THandle>
   {
     if (typeof(THandle) != Type)
     {
-      handle = default;
-      return false;
+      return null;
     }
-    handle = THandle.FromWindowHandle(LoWord, HiWord);
-    return true;
+    return THandle.FromWindowHandle(LoWord, HiWord);
   }
 
   public static WindowHandle Create<THandle>(ulong loWord, ulong hiWord)
