@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../OpenUL.Windowing/OpenUL.Windowing.csproj" />
+    <ProjectReference Include="../OpenUL.Windowing.Abstractions/OpenUL.Windowing.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

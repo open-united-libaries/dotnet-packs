@@ -1,11 +1,12 @@
 ﻿using System.Drawing;
 using System.Threading.Channels;
 using OpenUL.Assets;
-using OpenUL.Assets.Media.Common;
-using OpenUL.Assets.Media.STB;
+using OpenUL.Imaging;
+using OpenUL.Imaging.STB;
 using OpenUL.Manshell;
 using OpenUL.Manshell.Common;
 using OpenUL.Mathematics.Vectors;
+using OpenUL.Windowing;
 using OpenUL.Windowing.Desktop;
 using OpenUL.Windowing.Events;
 using OpenUL.Windowing.GLFW;
@@ -16,72 +17,30 @@ internal static class Program
 {
   public static async Task Main()
   {
+    var image = PixelImage<PixelRGBA<byte>>.Create(800, 600);
+    var image2 = Image.Create(800, 600, 3, ImageChannelFormat.Short);
+
+    for (int y = 0; y < image.Size.Height; y++)
     {
-      var image = PixelImage<RGBAPixel<byte>>.Create(1000, 1000);
-      for (int i = 0; i < 1000; i++)
+      for (int x = 0; x < image.Size.Width; x++)
       {
-        image[i, i] = new()
+        image[x, y] = new()
         {
-          Red = (byte)(byte.MaxValue * (i + 1) / 1000),
-          Green = (byte)(byte.MaxValue * (1000 - i) / 1000),
-          Blue = 0,
-          Alpha = byte.MaxValue,
+          Red = (byte)(Random.Shared.Next() % byte.MaxValue),
+          Green = (byte)(Random.Shared.Next() % byte.MaxValue),
+          Blue = (byte)(Random.Shared.Next() % byte.MaxValue),
+          Alpha = 255,
         };
       }
-      using var file = File.Open("Mandelbrot.png", FileMode.Create);
-      STBImage.Save(file, image);
     }
 
-    using var backend = DesktopWindowingBackend.Select(
-      GLFWWindowingBackend.Instance
-    );
-
-    var win = InitWindow(backend);
-    var win2 = InitWindow(backend);
-
-    (string, object?)[] vars =
-    [
-      (nameof(backend), backend),
-      (nameof(win), win),
-      (nameof(win2), win2),
-    ];
-
-    var manshell = Task.Run(() => Shell.Run(vars));
-    var rendering1 = Task.Run(() => Rendering.Run(win));
-    var rendering2 = Task.Run(() => Rendering.Run(win2));
-
-    while (win.IsOpen || win2.IsOpen)
+    using (var outImg = new FileStream("image.png", FileMode.Create))
+    using (var outImgHalf = new FileStream("image-half.png", FileMode.Create))
+    using (var outImgCenter = new FileStream("image-center.png", FileMode.Create))
     {
-      backend.WaitEvents();
+      STBImage.Save(outImg, image, new() { Format = STBFileFormat.PNG });
+      STBImageSlice.Save(outImgHalf, image.SliceSize(400, 600), new() { Format = STBFileFormat.PNG });
+      STBImageSlice.Save(outImgCenter, image.Slice(200, 150, 400, 300), new() { Format = STBFileFormat.PNG });
     }
-
-    await rendering1;
-    await rendering2;
-    await manshell;
-  }
-
-  private static IDesktopWindow InitWindow(IDesktopWindowingBackend<IDesktopWindow> backend)
-  {
-    var win = backend.OpenWindow(new()
-    {
-      Size = (800, 600),
-      Title = "Game",
-      Resizable = true,
-    });
-
-
-    win.Closing += (out close) =>
-    {
-      Console.WriteLine("Window is closing... it should close any minute now");
-      close = true;
-    };
-
-    win.Closed += () =>
-    {
-      Console.WriteLine("Window is closed. done... bye");
-    };
-
-    win.Show();
-    return win;
   }
 }

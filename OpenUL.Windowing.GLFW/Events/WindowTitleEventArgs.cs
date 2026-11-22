@@ -1,4 +1,4 @@
-using OpenUL.Windowing.Desktop.Events;
+using OpenUL.Windowing.Events;
 
 namespace OpenUL.Windowing.GLFW.Events;
 

@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FFmpeg.AutoGen" Version="6.0.0" PrivateAssets="compile"/>
+    <PackageReference Include="FFMpeg.runtime" Version="6.1.1" PrivateAssets="compile"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../OpenUL.Assets.Abstractions/OpenUL.Assets.Abstractions.csproj" />
+    <ProjectReference Include="../OpenUL.Audio.Abstractions/OpenUL.Audio.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -8,15 +8,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../OpenUL.Assets.Media.Common/OpenUL.Assets.Media.Common.csproj" />
-    <ProjectReference Include="../OpenUL.Assets.Media.STB/OpenUL.Assets.Media.STB.csproj" />
-    <ProjectReference Include="../OpenUL.Assets.Media/OpenUL.Assets.Media.csproj" />
-    <ProjectReference Include="../OpenUL.Assets/OpenUL.Assets.csproj" />
+    <ProjectReference Include="../OpenUL.Imaging/OpenUL.Imaging.csproj" />
+    <ProjectReference Include="../OpenUL.Imaging.STB/OpenUL.Imaging.STB.csproj" />
+    <ProjectReference Include="../OpenUL.Assets.Abstractions/OpenUL.Assets.Abstractions.csproj" />
     <ProjectReference Include="../OpenUL.Mathematics/OpenUL.Mathematics.csproj" />
     <ProjectReference Include="../OpenUL.Utility.Collections/OpenUL.Utility.Collections.csproj" />
     <ProjectReference Include="../OpenUL.Utility.RefCounted/OpenUL.Utility.RefCounted.csproj" />
     <ProjectReference Include="../OpenUL.Windowing.GLFW/OpenUL.Windowing.GLFW.csproj" />
-    <ProjectReference Include="../OpenUL.Windowing/OpenUL.Windowing.csproj" />
+    <ProjectReference Include="../OpenUL.Windowing.Abstractions/OpenUL.Windowing.Abstractions.csproj" />
     <ProjectReference Include="..\OpenUL.Manshell\OpenUL.Manshell.csproj" />
   </ItemGroup>
 

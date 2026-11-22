@@ -1,9 +1,6 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography.X509Certificates;
 using OpenUL.Windowing.Desktop;
-using OpenUL.Windowing.Desktop.Events;
 using OpenUL.Windowing.Events;
 using Lib = Silk.NET.GLFW;
 
@@ -19,6 +16,8 @@ public class GLFWWindow : IDesktopWindow
     AtomicHandlePtr = (nint)handle;
     Glfw = glfw;
 
+    Handle = backend.CreateWindowHandle(handle);
+
     AtomicSize.LoWord = props.Size.Width;
     AtomicSize.HiWord = props.Size.Height;
     if (props.Position.HasValue)
@@ -30,6 +29,7 @@ public class GLFWWindow : IDesktopWindow
     {
       Glfw.GetWindowPos(HandlePtr, out AtomicPosition.LoWord, out AtomicPosition.HiWord);
     }
+
     AtomicTitle = props.Title;
     AtomicIsVisible = props.Visible;
     AtomicIsFocused = props.Focused;
@@ -155,7 +155,7 @@ public class GLFWWindow : IDesktopWindow
 
   private volatile nint AtomicHandlePtr;
   private unsafe Lib.WindowHandle* HandlePtr => (Lib.WindowHandle*)AtomicHandlePtr;
-  public WindowHandle Handle => default;
+  public WindowHandle Handle { get; }
 
   private volatile bool AtomicIsVisible;
   public bool IsVisible => AtomicIsVisible;
@@ -190,7 +190,7 @@ public class GLFWWindow : IDesktopWindow
     }
     if (AtomicShouldClose)
     {
-      Destroy();
+      Dispose();
       return false;
     }
 
@@ -209,7 +209,7 @@ public class GLFWWindow : IDesktopWindow
     OnClosing(HandlePtr);
   }
 
-  public unsafe void Destroy()
+  public unsafe void Dispose()
   {
     if (!IsOpen)
     {

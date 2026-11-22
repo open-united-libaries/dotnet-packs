@@ -8,9 +8,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\OpenUL.Assets.Media.STB\OpenUL.Assets.Media.STB.csproj" />
-    <ProjectReference Include="..\OpenUL.Manshell\OpenUL.Manshell.csproj" />
-    <ProjectReference Include="..\OpenUL.Windowing.GLFW\OpenUL.Windowing.GLFW.csproj" />
+    <ProjectReference Include="../OpenUL.Assets/OpenUL.Assets.csproj" />
+    <ProjectReference Include="../OpenUL.Audio.FFmpeg/OpenUL.Audio.FFmpeg.csproj" />
+    <ProjectReference Include="../OpenUL.Imaging.STB/OpenUL.Imaging.STB.csproj" />
+    <ProjectReference Include="../OpenUL.Manshell/OpenUL.Manshell.csproj" />
+    <ProjectReference Include="../OpenUL.Utility.RefCounted/OpenUL.Utility.RefCounted.csproj" />
+    <ProjectReference Include="../OpenUL.Windowing.GLFW/OpenUL.Windowing.GLFW.csproj" />
   </ItemGroup>
 
 </Project>

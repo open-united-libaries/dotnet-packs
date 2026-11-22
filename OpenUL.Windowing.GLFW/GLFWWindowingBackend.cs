@@ -1,5 +1,6 @@
 ﻿using OpenUL.Windowing.Desktop;
 using OpenUL.Windowing.GLFW.Imports;
+using OpenUL.Windowing.Platform;
 using LibGLFW = Silk.NET.GLFW;
 
 namespace OpenUL.Windowing.GLFW;
@@ -48,7 +49,7 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
     Disposed = true;
     GC.SuppressFinalize(this);
 
-    DestroyAll();
+    DisposeAll();
     Glfw.Dispose();
   }
 
@@ -56,6 +57,32 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
   public bool IsSupported { get; private set; }
   public int OpenCount => OpenWindows.Count;
 
+
+  internal unsafe WindowHandle CreateWindowHandle(LibGLFW.WindowHandle* window)
+  {
+    var natWin = new LibGLFW.GlfwNativeWindow(Glfw, window);
+    if (natWin.Win32 is { } win32)
+    {
+      return Win32WindowHandle.Create(win32.Hwnd, win32.HInstance);
+    }
+    if (natWin.X11 is { } x11)
+    {
+      return X11WindowHandle.Create(x11.Display, x11.Window);
+    }
+    if (natWin.Cocoa is { } cocoa)
+    {
+      return MacOSWindowHandle.Create(cocoa);
+    }
+    if (natWin.Wayland is { } wayland)
+    {
+      return WaylandWindowHandle.Create(wayland.Display, wayland.Surface);
+    }
+    if (natWin.Android is { } android)
+    {
+      return AndroidWindowHandle.Create(android.Window);
+    }
+    return default;
+  }
 
   public GLFWWindow OpenWindow(DesktopWindowProps properties)
   {
@@ -131,11 +158,11 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
     }
   }
 
-  public void DestroyAll()
+  public void DisposeAll()
   {
     foreach (var win in OpenWindows)
     {
-      win.Destroy();
+      win.Dispose();
     }
   }
 

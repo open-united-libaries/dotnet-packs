@@ -1,17 +1,30 @@
-Imports System
-Imports OpenULAN.Windowing.Desktop
-Imports OpenULAN.Windowing
-Imports OpenULAN.Windowing.GLFW
+option strict off
+option infer on
+option explicit off
+option compare binary
 
-Module Program
-  Sub Main(args As String())
-    Dim backend = DesktopWindowingBackend.SelectContract(Of IDesktopWindow)({GLFWWindowingBackend.Instance})
-    Dim win = CallByName(backend, "OpenWindow", CallType.Method)
-    CallByName(win, "Show", CallType.Method)
-    While CallByName(win, "Update", CallType.Method)
-      CallByName(backend, "PollEvents", CallType.Method)
-      Dim col As New Collection
-      col.Add("Hehe", 10)
-    End While
-  End Sub
-End Module
+imports OpenUL.Manshell
+imports OpenUL.Manshell.Common
+imports OpenUL.Windowing
+imports OpenUL.Windowing.Desktop
+imports OpenUL.Windowing.GLFW
+imports OpenUL.Utility.Unsafe
+Imports OpenUL.Utility.RefCounted
+
+public module Program
+
+  public sub Main
+    dim arr = new RCArray(of integer)(30)
+    ProcessArray(arr)
+    arr.Dispose
+  end sub
+
+  public sub ProcessArray(array as RC(of RCArray(of integer)))
+    dim array_ = array.Object
+    for each elem in array_
+      Console.Writeline(elem)
+    next
+    array_.Dispose
+  end sub
+
+end module
