@@ -9,7 +9,7 @@ imports OpenUL.Windowing
 imports OpenUL.Windowing.Desktop
 imports OpenUL.Windowing.GLFW
 imports OpenUL.Utility.Unsafe
-Imports OpenUL.Utility.RefCounted
+imports OpenUL.Utility.RefCounted
 
 public module Program
 

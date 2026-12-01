@@ -3,7 +3,10 @@ using OpenUL.Windowing.Desktop;
 
 namespace OpenUL.Windowing.GLFW;
 
-public class GLFWProvider : IWindowingBackendProvider<GLFWWindow, DesktopWindowProps>
+public sealed class GLFWProvider : IWindowingBackendProvider<GLFWWindow, DesktopWindowProps>
 {
-  public static IWindowingBackend<GLFWWindow, DesktopWindowProps> Backend => GLFWWindowingBackend.Instance;
+  private GLFWProvider() { }
+  public static GLFWWindowingBackend Backend => GLFWWindowingBackend.Instance;
+  static IWindowingBackend<GLFWWindow, DesktopWindowProps> IWindowingBackendProvider<GLFWWindow, DesktopWindowProps>.Backend
+    => GLFWWindowingBackend.Instance;
 }

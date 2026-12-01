@@ -1,14 +1,15 @@
 namespace OpenUL.Audio;
 
-public interface IAudioPlayer
+public interface IAudioPlayer : IAudioController, IDisposable
 {
-  IAudioController GetController(Stream stream, AudioFormat format);
+  public bool TryLoad(Stream? stream, AudioFormat format);
+  public bool HasLoadedStream { get; }
 }
 
 public static class AudioPlayerExtensions
 {
-  public static IAudioController GetController<TPlayer, TSource>(this TPlayer self, TSource source)
+  public static bool TryLoad<TPlayer, TSource>(this TPlayer player, TSource source)
   where TPlayer : IAudioPlayer
   where TSource : IAudioSource
-    => self.GetController(source.SampleStream, source.Format);
+    => player.TryLoad(source.SampleStream, source.Format);
 }

@@ -18,7 +18,7 @@ public class Catalogue<T> : IDictionary<CatalogueKey, T>
     set => Entries.Insert(key.Index, new(key, value));
   }
 
-  private UnorderedList<KeyValuePair<CatalogueKey, T>> Entries = new();
+  private UnorderedArrayList<KeyValuePair<CatalogueKey, T>> Entries = new();
 
   public int Count => Entries.Count;
 

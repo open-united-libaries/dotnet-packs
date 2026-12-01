@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>StarfieldVB</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../OpenUL.Devices.Abstractions/OpenUL.Devices.Abstractions.csproj" />
+    <ProjectReference Include="../OpenUL.Drawing/OpenUL.Drawing.csproj" />
+    <ProjectReference Include="../OpenUL.Graphics.Abstractions/OpenUL.Graphics.Abstractions.csproj" />
+    <ProjectReference Include="../OpenUL.Graphics.Minimal2D/OpenUL.Graphics.Minimal2D.csproj" />
+    <ProjectReference Include="../OpenUL.Graphics.Vulkan/OpenUL.Graphics.Vulkan.csproj" />
+    <ProjectReference Include="../OpenUL.Windowing.Abstractions/OpenUL.Windowing.Abstractions.csproj" />
+    <ProjectReference Include="../OpenUL.Windowing.GLFW/OpenUL.Windowing.GLFW.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -11,7 +11,7 @@ public static class Window
     return T.Backend.OpenWindow(props);
   }
 
-  public static IWindow OpenMobile<T>(MobileWindowProps props)
+  public static IMobileWindow OpenMobile<T>(MobileWindowProps props)
   where T : IWindowingBackendProvider<IMobileWindow, MobileWindowProps>
   {
     return T.Backend.OpenWindow(props);

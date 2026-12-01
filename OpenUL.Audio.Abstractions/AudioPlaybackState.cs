@@ -2,7 +2,7 @@ namespace OpenUL.Audio;
 
 public enum AudioPlaybackState
 {
+  Paused = default,
   Playing,
-  Paused,
   Finished,
 }

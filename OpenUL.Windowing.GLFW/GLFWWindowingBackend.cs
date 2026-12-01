@@ -170,14 +170,4 @@ public sealed class GLFWWindowingBackend : IWindowingBackend<GLFWWindow, Desktop
   {
     OpenWindows.Remove(window);
   }
-
-  internal Events.WindowClosedEventArgs ClosedEvent { get; } = new();
-  internal Events.WindowClosingEventArgs ClosingUserEvent { get; } = new();
-  internal Events.WindowFocusEventArgs FocusedEvent { get; } = new();
-  internal Events.WindowUpdateEventArgs RedrawEvent { get; } = new();
-  internal Events.WindowResizedEventArgs ResizedEvent { get; } = new();
-  internal Events.WindowMovedEventArgs MovedEvent { get; } = new();
-  internal Events.WindowVisibilityEventArgs VisibilityEvent { get; } = new();
-  internal Events.WindowVisibilityEventArgs VisibilityUserEvent { get; } = new();
-  internal Events.WindowTitleEventArgs TitleEvent { get; } = new();
 }

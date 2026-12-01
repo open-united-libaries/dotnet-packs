@@ -127,7 +127,11 @@ public sealed class STBImage
     int fileChannels = 0;
     int channels = (int)options.Channels;
 
-    byte* result = options.ChannelFormat switch
+    STBChannelFormat channelFormat = options.ChannelFormat == STBChannelFormat.Default
+      ? STBChannelFormat.Byte
+      : options.ChannelFormat;
+
+    byte* result = channelFormat switch
     {
       STBChannelFormat.Byte => Stb.StbImage.stbi__load_and_postprocess_8bit(context, &width, &height, &fileChannels, channels),
       STBChannelFormat.Short => (byte*)Stb.StbImage.stbi__load_and_postprocess_16bit(context, &width, &height, &fileChannels, channels),
@@ -144,11 +148,11 @@ public sealed class STBImage
       throw new InvalidOperationException(Stb.StbImage.stbi__g_failure_reason);
     }
 
-    var pixels = new byte[width * height * channels * (int)options.ChannelFormat];
+    var pixels = new byte[width * height * channels * (int)channelFormat];
     fixed (byte* dst = pixels) Buffer.MemoryCopy(result, dst, pixels.Length, pixels.Length);
     Marshal.FreeHGlobal((nint)result);
 
-    return new(pixels, width, height, (byte)channels, options.ChannelFormat.ToImageChannelFormat());
+    return new(pixels, width, height, (byte)channels, channelFormat.ToImageChannelFormat());
   }
 }
 

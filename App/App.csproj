@@ -8,12 +8,20 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../QuantiX/src/QuantiX.Engine.Audio/QuantiX.Engine.Audio.csproj" />
     <ProjectReference Include="../OpenUL.Assets/OpenUL.Assets.csproj" />
     <ProjectReference Include="../OpenUL.Audio.FFmpeg/OpenUL.Audio.FFmpeg.csproj" />
+    <ProjectReference Include="../OpenUL.Audio/OpenUL.Audio.csproj" />
     <ProjectReference Include="../OpenUL.Imaging.STB/OpenUL.Imaging.STB.csproj" />
     <ProjectReference Include="../OpenUL.Manshell/OpenUL.Manshell.csproj" />
+    <ProjectReference Include="../OpenUL.Utility.Mechanisms/OpenUL.Utility.Mechanisms.csproj" />
     <ProjectReference Include="../OpenUL.Utility.RefCounted/OpenUL.Utility.RefCounted.csproj" />
     <ProjectReference Include="../OpenUL.Windowing.GLFW/OpenUL.Windowing.GLFW.csproj" />
+
+    <Content Include="assets/**/*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
+  
 
 </Project>

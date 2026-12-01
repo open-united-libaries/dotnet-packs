@@ -11,24 +11,11 @@ public class FileProvider : IAssetProvider<string>
     RootPath = rootPath ?? string.Empty;
   }
 
-  public void Dispose()
-  {
-    DisposeStreams();
-  }
-  public ValueTask DisposeAsync()
-  {
-    return DisposeStreamsAsync();
-  }
+  public void Dispose() { }
+  public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
 
-  private readonly List<Stream> OpenStreams = new();
-  public Stream OwnedStream(string lookup, StreamLookupMode mode)
-  {
-    var stream = DetachedStream(lookup, mode);
-    OpenStreams.Add(stream);
-    return stream;
-  }
-  public Stream DetachedStream(string lookup, StreamLookupMode mode)
+  public Stream Get(string lookup, StreamLookupMode mode)
   {
     var fileMode = mode switch
     {
@@ -38,24 +25,5 @@ public class FileProvider : IAssetProvider<string>
       _ => throw new InvalidEnumArgumentException(nameof(mode), (int)mode, typeof(StreamLookupMode)),
     };
     return new FileStream(Path.Combine(RootPath, lookup), fileMode);
-  }
-
-  public void DisposeStreams()
-  {
-    for (int i = 0; i < OpenStreams.Count; i++)
-    {
-      OpenStreams[i].Dispose();
-    }
-    OpenStreams.Clear();
-  }
-  public ValueTask DisposeStreamsAsync()
-  {
-    var tasks = new Task[OpenStreams.Count];
-    for (int i = 0; i < OpenStreams.Count; i++)
-    {
-      tasks[i] = OpenStreams[i].DisposeAsync().AsTask();
-    }
-    OpenStreams.Clear();
-    return new(Task.WhenAll(tasks));
   }
 }

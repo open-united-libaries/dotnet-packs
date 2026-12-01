@@ -1,29 +1,36 @@
 <Solution>
-  <Folder Name="/OpenUL.Imaging/">
-    <Project Path="OpenUL.Imaging/OpenUL.Imaging.csproj" />
-  </Folder>
+  <Project Path="../../QuantiX/src/QuantiX.Engine.Audio/QuantiX.Engine.Audio.csproj" />
+  <Project Path="../../QuantiX/src/QuantiX.Engine.Platform/QuantiX.Engine.Platform.csproj" />
+  <Project Path="../../QuantiX/src/QuantiX.Engine/QuantiX.Engine.csproj" />
   <Project Path="App/App.csproj" />
   <Project Path="Benchmark.Vectors/Benchmark.Vectors.csproj" />
   <Project Path="Game/Game.csproj" />
   <Project Path="RealGame/RealGame.vbproj" />
+  <Project Path="RenderTest/RenderTest.csproj" />
+  <Project Path="StarfieldVB/StarfieldVB.vbproj" />
   <Project Path="lib2/lib2.csproj" />
   <Project Path="manshell/manshell.csproj" />
   <Project Path="OpenUL.Assets.Abstractions/OpenUL.Assets.Abstractions.csproj" />
   <Project Path="OpenUL.Assets/OpenUL.Assets.csproj" />
   <Project Path="OpenUL.Audio.Abstractions/OpenUL.Audio.Abstractions.csproj" />
   <Project Path="OpenUL.Audio.FFmpeg/OpenUL.Audio.FFmpeg.csproj" />
-  <Project Path="OpenUL.Devices/OpenUL.Devices.csproj" />
+  <Project Path="OpenUL.Audio/OpenUL.Audio.csproj" />
+  <Project Path="OpenUL.Devices.Abstractions/OpenUL.Devices.Abstractions.csproj" />
+  <Project Path="OpenUL.Drawing/OpenUL.Drawing.csproj" />
+  <Project Path="OpenUL.Graphics.Abstractions/OpenUL.Graphics.Abstractions.csproj" />
+  <Project Path="OpenUL.Graphics.Minimal2D/OpenUL.Graphics.Minimal2D.csproj" />
   <Project Path="OpenUL.Graphics.Vulkan/OpenUL.Graphics.Vulkan.csproj" />
+  <Project Path="OpenUL.Imaging/OpenUL.Imaging.csproj" />
   <Project Path="OpenUL.Imaging.Abstractions/OpenUL.Imaging.Abstractions.csproj" />
   <Project Path="OpenUL.Imaging.STB/OpenUL.Imaging.STB.csproj" />
+  <Project Path="OpenUL.Interop/OpenUL.Interop.csproj" />
   <Project Path="OpenUL.Manshell/OpenUL.Manshell.csproj" />
   <Project Path="OpenUL.Mathematics/OpenUL.Mathematics.csproj" />
   <Project Path="OpenUL.Utility.Collections/OpenUL.Utility.Collections.csproj" />
+  <Project Path="OpenUL.Utility.Mechanisms/OpenUL.Utility.Mechanisms.csproj" />
   <Project Path="OpenUL.Utility.RefCounted/OpenUL.Utility.RefCounted.csproj" />
   <Project Path="OpenUL.Utility.Unsafe/OpenUL.Utility.Unsafe.csproj" />
   <Project Path="OpenUL.VirtualMachine/OpenUL.VirtualMachine.csproj" />
   <Project Path="OpenUL.Windowing.Abstractions/OpenUL.Windowing.Abstractions.csproj" />
   <Project Path="OpenUL.Windowing.GLFW/OpenUL.Windowing.GLFW.csproj" />
-
-
 </Solution>

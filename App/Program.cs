@@ -1,24 +1,29 @@
 ﻿
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection.Metadata;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Xml.Serialization;
 using OpenUL.Assets;
 using OpenUL.Audio;
+using OpenUL.Audio.ALSA;
 using OpenUL.Audio.FFmpeg;
+using OpenUL.Devices;
 using OpenUL.Imaging;
 using OpenUL.Imaging.STB;
-using OpenUL.Utility.RefCounted;
 using OpenUL.Windowing;
 using OpenUL.Windowing.Desktop;
 using OpenUL.Windowing.GLFW;
-using OpenUL.Windowing.Platform;
+//using QXAudio = QuantiX.Engine.Audio;
 
 var props = new DesktopWindowProps("title", 800, 600)
 {
   Resizable = true
 };
 
-using var backend = WindowingBackend.Select(GLFWProvider.Backend);
-using var window1 = Window.OpenDesktop<GLFWProvider>(props);
+using var backend = WindowingBackend.SelectDesktop<GLFWWindow>(GLFWProvider.Backend);
+using var window1 = backend.OpenWindow(props);
 using var window2 = backend.OpenWindow(props);
 window1.Show();
 window2.Show();
@@ -36,26 +41,63 @@ for (int i = 0; i < image.Data.Length; i++)
   };
 }
 
-using var diskAssets = new FileProvider("assets");
-using (diskAssets.BeginOwning())
+using var assetManager = new AssetManagerBuilder()
+  .Map<Image, STBImage>()
+  .MapLoader<FFmpegDecoder, FFmpegAudio>()
+  .Create(new FileProvider("assets"));
+
+
+assetManager.Save("result.png", image);
+using var music1 = assetManager.Load<FFmpegDecoder>("4. Another Visitor.mp3");
+
+Console.WriteLine($"music1.Duration = {music1.Duration}");
+
+using var player = AudioPlayer.Create(AudioFormat.Stereo16Bit);
+using var mixer = new AudioMixer(player.Format);
+var controller = mixer.Add(music1);
+player.TryLoad(mixer);
+player.Play();
+
+controller.EndOfPlayback += controller.Reset;
+controller.EndOfPlayback += controller.Play;
+controller.Play();
+
+var keyboard = window1.GetFirstDevice<IKeyboard>();
+if (keyboard == null)
 {
-  var ffmpegOptions = new FFmpegLoadOptions()
-  {
-    LengthMode = FFmpegLengthMode.Measure,
-  };
-
-  STBImage.Save(diskAssets.OwnedStream("result.png", StreamLookupMode.Create), image);
-  using var music1 =
-    FFmpegAudio.Load(diskAssets.DetachedStream("Epoch.wav", StreamLookupMode.Find), ffmpegOptions);
-  using var music2 =
-    FFmpegAudio.Load(diskAssets.DetachedStream("PassingDownTheTorch.mp3", StreamLookupMode.Find), ffmpegOptions);
-
-  Console.WriteLine($"music1.Duration = {music1.Duration}");
-  Console.WriteLine($"music2.Duration = {music2.Duration}");
+  throw new DeviceException("Not available in the current GLFW context.", keyboard);
 }
+
+
+bool playing = true;
+keyboard.KeyDown += (args) =>
+{
+  if (args.Key == Key.Space)
+  {
+    if (playing)
+    {
+      controller.Pause();
+    }
+    else
+    {
+      controller.Play();
+    }
+    playing = !playing;
+  }
+
+  if (args.Key == Key.Left)
+  {
+    controller.Seek(TimeSpan.FromSeconds(-2), SeekOrigin.Current);
+  }
+
+  if (args.Key == Key.Right)
+  {
+    controller.Seek(TimeSpan.FromSeconds(2), SeekOrigin.Current);
+  }
+};
 
 while (backend.OpenCount > 0)
 {
-  Window.PollEvents<GLFWProvider>();
-  Window.UpdateAllClients<GLFWProvider>();
+  backend.PollEvents();
+  backend.UpdateAllClients();
 }

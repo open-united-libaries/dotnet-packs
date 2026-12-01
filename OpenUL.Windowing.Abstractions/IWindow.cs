@@ -1,10 +1,11 @@
+using OpenUL.Drawing;
 using OpenUL.Windowing.Events;
 
 namespace OpenUL.Windowing;
 
 public interface IWindow : IDisposable
 {
-  (int Width, int Height) Size { get; }
+  PixelSize Size { get; }
   WindowHandle Handle { get; }
   bool IsVisible { get; }
   bool IsFocused { get; }
@@ -13,12 +14,8 @@ public interface IWindow : IDisposable
   void Show();
   void Hide();
   bool UpdateClient();
-  void PostEvent(WindowEventArgs args);
   void Close();
   void Focus();
-
-  event Action<WindowEventArgs>? Event;
-  event Action<EventArgs>? OtherEvent;
 
   event WindowResizedEventHandler? Resized;
   event WindowVisibilityEventHandler? VisibilityChanged;

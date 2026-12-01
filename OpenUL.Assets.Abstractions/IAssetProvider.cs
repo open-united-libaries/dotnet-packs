@@ -2,10 +2,7 @@ namespace OpenUL.Assets;
 
 public interface IAssetProvider<TLookup> : IDisposable, IAsyncDisposable
 {
-  Stream OwnedStream(TLookup lookup, StreamLookupMode mode);
-  Stream DetachedStream(TLookup lookup, StreamLookupMode mode);
-  void DisposeStreams();
-  ValueTask DisposeStreamsAsync();
+  Stream Get(TLookup lookup, StreamLookupMode mode);
 }
 
 // public interface IAssetProvider<TLookup, TSettings> : IDisposable, IAsyncDisposable

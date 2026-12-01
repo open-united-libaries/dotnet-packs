@@ -1,15 +1,19 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using OpenUL.Devices;
+using OpenUL.Drawing;
 using OpenUL.Windowing.Desktop;
 using OpenUL.Windowing.Events;
+using OpenUL.Windowing.GLFW.Devices;
 using Lib = Silk.NET.GLFW;
 
 namespace OpenUL.Windowing.GLFW;
 
-public class GLFWWindow : IDesktopWindow
+public class GLFWWindow : IDesktopWindow, IDeviceProvider
 {
   private readonly GLFWWindowingBackend Backend;
   private readonly Lib.Glfw Glfw;
+  private readonly IDevice[] WindowDevices;
   internal unsafe GLFWWindow(GLFWWindowingBackend backend, Lib.Glfw glfw, Lib.WindowHandle* handle, in DesktopWindowProps props)
   {
     Backend = backend;
@@ -17,6 +21,9 @@ public class GLFWWindow : IDesktopWindow
     Glfw = glfw;
 
     Handle = backend.CreateWindowHandle(handle);
+    Keyboard = new GLFWKeyboard(glfw, handle);
+    Mouse = new GLFWMouse(glfw, handle);
+    WindowDevices = [Keyboard, Mouse];
 
     AtomicSize.LoWord = props.Size.Width;
     AtomicSize.HiWord = props.Size.Height;
@@ -47,7 +54,7 @@ public class GLFWWindow : IDesktopWindow
 
   private AtomicDWord32 AtomicSize;
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private void SetAtomicSize((int Width, int Height) value)
+  private void SetAtomicSize(PixelSize value)
   {
     AtomicDWord32 word = new()
     {
@@ -56,13 +63,13 @@ public class GLFWWindow : IDesktopWindow
     };
     Interlocked.Exchange(ref AtomicSize.Data, word.Data);
   }
-  public (int Width, int Height) Size
+  public PixelSize Size
   {
     get
     {
       AtomicDWord32 copy = default;
       Interlocked.Exchange(ref copy.Data, AtomicSize.Data);
-      return (copy.LoWord, copy.HiWord);
+      return new(copy.LoWord, copy.HiWord);
     }
     set
     {
@@ -78,7 +85,7 @@ public class GLFWWindow : IDesktopWindow
 
   private AtomicDWord32 AtomicPosition;
   [MethodImpl(MethodImplOptions.AggressiveInlining)]
-  private void SetAtomicPosition((int X, int Y) value)
+  private void SetAtomicPosition(PixelPoint value)
   {
     AtomicDWord32 word = new()
     {
@@ -87,13 +94,13 @@ public class GLFWWindow : IDesktopWindow
     };
     Interlocked.Exchange(ref AtomicPosition.Data, word.Data);
   }
-  public (int X, int Y) Position
+  public PixelPoint Position
   {
     get
     {
       AtomicDWord32 copy = default;
       Interlocked.Exchange(ref copy.Data, AtomicPosition.Data);
-      return (copy.LoWord, copy.HiWord);
+      return new(copy.LoWord, copy.HiWord);
     }
     set
     {
@@ -142,14 +149,7 @@ public class GLFWWindow : IDesktopWindow
       Interlocked.Exchange(ref AtomicTitle, value);
       unsafe { Glfw.SetWindowTitle(HandlePtr, value); }
 
-      TitleChanged?.Invoke(value);
-
-      var e = Event;
-      if (e != null)
-      {
-        Backend.TitleEvent.Title = value;
-        e(Backend.TitleEvent);
-      }
+      TitleChanged?.Invoke(new(value));
     }
   }
 
@@ -169,8 +169,19 @@ public class GLFWWindow : IDesktopWindow
 
 
 
-  public event Action<WindowEventArgs>? Event;
-  public event Action<EventArgs>? OtherEvent;
+  public GLFWKeyboard Keyboard { get; }
+  public GLFWMouse Mouse { get; }
+
+  public bool IsSupported => true;
+  public IReadOnlyList<IDevice> Devices => IsOpen ? WindowDevices : [];
+
+  event Action<IDevice>? IDeviceProvider.DeviceConnected
+  {
+    add { }
+    remove { }
+  }
+  public event Action<IDevice>? DeviceDisconnected;
+
   public event WindowResizedEventHandler? Resized;
   public event WindowVisibilityEventHandler? VisibilityChanged;
   public event WindowFocusEventHandler? FocusChanged;
@@ -194,7 +205,7 @@ public class GLFWWindow : IDesktopWindow
       return false;
     }
 
-    Updated?.Invoke();
+    Updated?.Invoke(default);
     return true;
   }
 
@@ -225,8 +236,12 @@ public class GLFWWindow : IDesktopWindow
     AtomicPosition = default;
     AtomicSize = default;
 
-    Closed?.Invoke();
-    Event?.Invoke(Backend.ClosedEvent);
+    Keyboard.Disconnect();
+    Mouse.Disconnect();
+    DeviceDisconnected?.Invoke(Keyboard);
+    DeviceDisconnected?.Invoke(Mouse);
+
+    Closed?.Invoke(default);
     Backend.RemoveWindow(this);
   }
 
@@ -262,46 +277,18 @@ public class GLFWWindow : IDesktopWindow
     Glfw.FocusWindow(HandlePtr);
   }
 
-  public void PostEvent(WindowEventArgs args)
-  {
-    if (!IsOpen)
-    {
-      return;
-    }
-    Glfw.PostEmptyEvent();
-
-    Event?.Invoke(args);
-  }
-
-
-
   private void OnVisibility(bool isVisible)
   {
     Interlocked.Exchange(ref AtomicIsVisible, isVisible);
 
-    VisibilityChanged?.Invoke(isVisible);
-
-    var e = Event;
-    if (e != null)
-    {
-      Backend.VisibilityEvent.IsVisible = isVisible;
-      e(Backend.VisibilityEvent);
-    }
+    VisibilityChanged?.Invoke(new(isVisible));
   }
-
 
   private unsafe void OnMinimize(Lib.WindowHandle* handle, bool minimized)
   {
     Interlocked.Exchange(ref AtomicIsVisible, !minimized);
 
-    VisibilityChanged?.Invoke(!minimized);
-
-    var e = Event;
-    if (e != null)
-    {
-      Backend.VisibilityUserEvent.IsVisible = !minimized;
-      e(Backend.VisibilityUserEvent);
-    }
+    VisibilityChanged?.Invoke(new(!minimized));
   }
 
   private unsafe void OnMaximize(Lib.WindowHandle* handle, bool maximized)
@@ -311,24 +298,13 @@ public class GLFWWindow : IDesktopWindow
   private unsafe void OnRefresh(Lib.WindowHandle* handle)
   {
     Glfw.PostEmptyEvent();
-
-    Event?.Invoke(Backend.RedrawEvent);
+    Updated?.Invoke(default);
   }
-
 
   private unsafe void OnClosing(Lib.WindowHandle* handle)
   {
     bool close = true;
-
-    Closing?.Invoke(out close);
-
-    var e = Event;
-    if (e != null)
-    {
-      Backend.ClosingUserEvent.Close = close;
-      e(Backend.ClosingUserEvent);
-      close = Backend.ClosingUserEvent.Close;
-    }
+    Closing?.Invoke(new(ref close));
 
     if (!close)
     {
@@ -343,28 +319,14 @@ public class GLFWWindow : IDesktopWindow
   {
     Interlocked.Exchange(ref AtomicIsFocused, isFocused);
 
-    FocusChanged?.Invoke(isFocused);
-
-    var e = Event;
-    if (e != null)
-    {
-      Backend.FocusedEvent.IsFocused = isFocused;
-      e(Backend.FocusedEvent);
-    }
+    FocusChanged?.Invoke(new(isFocused));
   }
 
   private unsafe void OnMoved(Lib.WindowHandle* handle, int x, int y)
   {
-    SetAtomicPosition((x, y));
+    SetAtomicPosition(new(x, y));
 
-    Moved?.Invoke(x, y);
-
-    var e = Event;
-    if (e != null)
-    {
-      Backend.MovedEvent.Position = (x, y);
-      e(Backend.MovedEvent);
-    }
+    Moved?.Invoke(new(x, y));
   }
 
   private unsafe void OnResized(Lib.WindowHandle* handle, int width, int height)
@@ -373,15 +335,8 @@ public class GLFWWindow : IDesktopWindow
     {
       return;
     }
-    SetAtomicSize((width, height));
+    SetAtomicSize(new(width, height));
 
-    Resized?.Invoke(width, height);
-
-    var e = Event;
-    if (e != null)
-    {
-      Backend.ResizedEvent.Size = (width, height);
-      e(Backend.ResizedEvent);
-    }
+    Resized?.Invoke(new(width, height));
   }
 }
