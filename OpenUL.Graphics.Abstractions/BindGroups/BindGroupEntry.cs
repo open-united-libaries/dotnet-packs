@@ -1,19 +1,5 @@
 namespace OpenUL.Graphics;
 
-public enum BindingType
-{
-  UniformBuffer,
-  StorageBuffer,
-  SampledTexture,
-  Sampler,
-}
-
-public readonly record struct BindGroupLayoutEntry(uint Binding, ShaderStage Visibility, BindingType Type);
-
-public readonly record struct BindGroupLayoutDesc(BindGroupLayoutEntry[] Entries);
-
-public interface IBindGroupLayout : IDisposable;
-
 public readonly record struct BindGroupEntry
 {
   public uint Binding { get; init; }
@@ -32,10 +18,9 @@ public readonly record struct BindGroupEntry
   public static BindGroupEntry Texture(uint binding, IGpuTextureView view)
     => new() { Binding = binding, TextureView = view };
 
+  public static BindGroupEntry Texture(uint binding, IGpuTexture texture)
+    => Texture(binding, texture.DefaultView);
+
   public static BindGroupEntry TextureSampler(uint binding, IGpuSampler sampler)
     => new() { Binding = binding, Sampler = sampler };
 }
-
-public readonly record struct BindGroupDesc(IBindGroupLayout Layout, BindGroupEntry[] Entries);
-
-public interface IBindGroup : IDisposable;

@@ -48,6 +48,22 @@ internal sealed unsafe class VulkanBuffer : IGpuBuffer
   public ulong Size { get; }
   public BufferUsage Usage { get; }
 
+  public void Write(ReadOnlySpan<byte> data, ulong offset = 0)
+  {
+    if (data.IsEmpty) return;
+
+    void* mapped = null;
+    VulkanHelpers.Check(Device.Vk.MapMemory(Device.Device, Memory, offset, (ulong)data.Length, 0, &mapped), nameof(Vk.MapMemory));
+    try
+    {
+      data.CopyTo(new Span<byte>(mapped, data.Length));
+    }
+    finally
+    {
+      Device.Vk.UnmapMemory(Device.Device, Memory);
+    }
+  }
+
   public void Dispose()
   {
     if (Disposed) return;

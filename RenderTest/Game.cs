@@ -74,7 +74,7 @@ public sealed class CubeGame : IDisposable
     // 2. Graphics
     IGraphicsBackend graphicsBackend = GraphicsBackend.Select(VulkanProvider.Backend);
     Gpu = graphicsBackend.CreateDevice(new() { ApplicationName = "OpenUL RenderTest" });
-    Swapchain = Gpu.CreateSwapchain(new(Window.Handle, Window.Size));
+    Swapchain = Gpu.CreateSwapchain(Window);
     DepthTexture = CreateDepthTexture(Swapchain.Size);
 
     // 3. Assets (generate a procedural PNG texture into assets/ if missing, then load it through AssetManager)
@@ -113,7 +113,7 @@ public sealed class CubeGame : IDisposable
 
     var loadedImg = Assets.Load<Image>(textureFile);
     CubeTexture = Gpu.CreateTexture(new(loadedImg.Size.Width, loadedImg.Size.Height, TextureFormat.RGBA_8UnormSrgb, TextureUsage.Sampled | TextureUsage.CopyDst));
-    Gpu.WriteTexture(CubeTexture, loadedImg.Data, loadedImg.Size.Width, loadedImg.Size.Height);
+    CubeTexture.Write(loadedImg.Data);
 
     Sampler = Gpu.CreateSampler(new()
     {
@@ -123,22 +123,17 @@ public sealed class CubeGame : IDisposable
       AddressV = AddressMode.Repeat,
     });
 
-    BindGroupLayout = Gpu.CreateBindGroupLayout(new(
-      [
-        new BindGroupLayoutEntry(0, ShaderStage.Vertex, BindingType.UniformBuffer),
-        new BindGroupLayoutEntry(1, ShaderStage.Fragment, BindingType.SampledTexture),
-        new BindGroupLayoutEntry(2, ShaderStage.Fragment, BindingType.Sampler)
-      ]
-    ));
+    BindGroupLayout = Gpu.CreateBindGroupLayout([
+      new BindGroupLayoutEntry(0, ShaderStage.Vertex, BindingType.UniformBuffer),
+      new BindGroupLayoutEntry(1, ShaderStage.Fragment, BindingType.SampledTexture),
+      new BindGroupLayoutEntry(2, ShaderStage.Fragment, BindingType.Sampler)
+    ]);
 
-    BindGroup = Gpu.CreateBindGroup(new BindGroupDesc(
-      Layout: BindGroupLayout,
-      Entries: [
-        BindGroupEntry.UniformBuffer(0, UniformBuffer),
-        BindGroupEntry.Texture(1, CubeTexture.DefaultView),
-        BindGroupEntry.TextureSampler(2, Sampler)
-      ]
-    ));
+    BindGroup = BindGroupLayout.CreateBindGroup([
+      BindGroupEntry.UniformBuffer(0, UniformBuffer),
+      BindGroupEntry.Texture(1, CubeTexture),
+      BindGroupEntry.TextureSampler(2, Sampler)
+    ]);
 
     string shaderDir = Path.Combine(AppContext.BaseDirectory, "Shaders");
     using var vs = Gpu.CreateShader(new(ShaderStage.Vertex, ShaderFormat.SpirV, File.ReadAllBytes(Path.Combine(shaderDir, "cube.vert.spv"))));
@@ -252,23 +247,22 @@ public sealed class CubeGame : IDisposable
       Mvp = model * view * proj,
       Model = model,
     };
-    Gpu.WriteBuffer(UniformBuffer, MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref uniforms, 1)));
+    UniformBuffer.Write(uniforms);
 
-    using var encoder = Gpu.CreateCommandEncoder();
+    using var cmd = Gpu.CreateCommandBuffer();
     var colorAtt = new RenderPassColorAttachment(frame.TextureView, ClearColor: new ColorRGBA<float>(0.08f, 0.09f, 0.14f, 1.0f));
-    var depthAtt = new RenderPassDepthAttachment(DepthTexture.DefaultView);
+    var depthAtt = new RenderPassDepthAttachment(DepthTexture);
 
-    using (var pass = encoder.BeginRenderPass(new(colorAtt, depthAtt)))
+    using (cmd.RecordPass(colorAtt, depthAtt))
     {
-      pass.SetPipeline(Pipeline);
-      pass.SetBindGroup(0, BindGroup);
-      pass.SetVertexBuffer(0, VertexBuffer);
-      pass.SetIndexBuffer(IndexBuffer, IndexFormat.UInt16);
-      pass.DrawIndexed((uint)CubeMesh.Indices.Length);
+      cmd.SetPipeline(Pipeline);
+      cmd.SetBindGroup(0, BindGroup);
+      cmd.SetVertexBuffer(0, VertexBuffer);
+      cmd.SetIndexBuffer(IndexBuffer, IndexFormat.UInt16);
+      cmd.DrawIndexed((uint)CubeMesh.Indices.Length);
     }
 
-    using var cmd = encoder.Finish();
-    Gpu.Submit(cmd);
+    cmd.Submit();
     frame.Present();
   }
 

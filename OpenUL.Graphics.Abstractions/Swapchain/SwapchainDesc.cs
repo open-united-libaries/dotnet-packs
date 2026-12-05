@@ -18,18 +18,3 @@ public readonly record struct SwapchainDesc
   public TextureFormat Format { get; init; }
   public bool VSync { get; init; }
 }
-
-public interface ISwapchainFrame : IDisposable
-{
-  IGpuTextureView TextureView { get; }
-  void Present();
-}
-
-public interface ISwapchain : IDisposable
-{
-  PixelSize Size { get; }
-  TextureFormat Format { get; }
-
-  void Resize(PixelSize size);
-  ISwapchainFrame? AcquireNextFrame();
-}

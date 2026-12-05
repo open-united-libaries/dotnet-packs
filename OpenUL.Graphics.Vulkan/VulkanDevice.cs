@@ -2,8 +2,6 @@ using System.Runtime.InteropServices;
 using Silk.NET.Core;
 using Silk.NET.Vulkan;
 using Silk.NET.Vulkan.Extensions.KHR;
-using VkBuffer = Silk.NET.Vulkan.Buffer;
-using VkSemaphore = Silk.NET.Vulkan.Semaphore;
 
 namespace OpenUL.Graphics.Vulkan;
 
@@ -17,6 +15,8 @@ internal sealed unsafe class VulkanDevice : IGraphicsDevice
   internal readonly Queue GraphicsQueue;
   internal readonly CommandPool CommandPool;
   internal readonly DescriptorPool DescriptorPool;
+  internal readonly bool SupportsAnisotropy;
+  internal readonly float MaxSamplerAnisotropy;
 
   internal VulkanSwapchain? ActiveSwapchain;
   private readonly List<CommandBuffer> PendingFreeCmds = [];
@@ -184,6 +184,16 @@ internal sealed unsafe class VulkanDevice : IGraphicsDevice
     GraphicsQueueFamily = bestQueueFamily;
     AdapterName = bestName;
 
+    Vk.GetPhysicalDeviceFeatures(PhysicalDevice, out PhysicalDeviceFeatures supportedFeatures);
+    Vk.GetPhysicalDeviceProperties(PhysicalDevice, out PhysicalDeviceProperties chosenProps);
+    SupportsAnisotropy = supportedFeatures.SamplerAnisotropy;
+    MaxSamplerAnisotropy = chosenProps.Limits.MaxSamplerAnisotropy;
+
+    var enabledFeatures = new PhysicalDeviceFeatures
+    {
+      SamplerAnisotropy = SupportsAnisotropy,
+    };
+
     // 3. Logical device with Vulkan 1.3 Dynamic Rendering + Swapchain
     float queuePriority = 1.0f;
     var queueInfo = new DeviceQueueCreateInfo
@@ -209,6 +219,7 @@ internal sealed unsafe class VulkanDevice : IGraphicsDevice
         PNext = &vk13Features,
         QueueCreateInfoCount = 1,
         PQueueCreateInfos = &queueInfo,
+        PEnabledFeatures = &enabledFeatures,
         EnabledExtensionCount = 1,
         PpEnabledExtensionNames = &swapchainExt,
       };
@@ -256,114 +267,9 @@ internal sealed unsafe class VulkanDevice : IGraphicsDevice
   public IGpuTexture CreateTexture(TextureDesc desc) => new VulkanTexture(this, desc);
   public IGpuSampler CreateSampler(SamplerDesc desc) => new VulkanSampler(this, desc);
   public IShaderModule CreateShader(ShaderCode code) => new VulkanShaderModule(this, code);
-  public IBindGroupLayout CreateBindGroupLayout(BindGroupLayoutDesc desc) => new VulkanBindGroupLayout(this, desc);
-  public IBindGroup CreateBindGroup(BindGroupDesc desc) => new VulkanBindGroup(this, desc);
+  public IBindGroupLayout CreateBindGroupLayout(BindGroupLayoutEntry[] entries) => new VulkanBindGroupLayout(this, entries);
   public IRenderPipeline CreateRenderPipeline(RenderPipelineDesc desc) => new VulkanRenderPipeline(this, desc);
-  public ICommandEncoder CreateCommandEncoder() => new VulkanCommandEncoder(this);
-
-  public void WriteBuffer(IGpuBuffer buffer, ReadOnlySpan<byte> data, ulong offset = 0)
-  {
-    if (data.IsEmpty) return;
-
-    var vkBuf = (VulkanBuffer)buffer;
-    void* mapped = null;
-    VulkanHelpers.Check(Vk.MapMemory(Device, vkBuf.Memory, offset, (ulong)data.Length, 0, &mapped), nameof(Vk.MapMemory));
-    try
-    {
-      data.CopyTo(new Span<byte>(mapped, data.Length));
-    }
-    finally
-    {
-      Vk.UnmapMemory(Device, vkBuf.Memory);
-    }
-  }
-
-  public void WriteTexture(IGpuTexture texture, ReadOnlySpan<byte> data, int width, int height, int x = 0, int y = 0)
-  {
-    var vkTex = (VulkanTexture)texture;
-    using var staging = new VulkanBuffer(this, new BufferDesc((ulong)data.Length, BufferUsage.CopySrc), hostVisible: true);
-    WriteBuffer(staging, data);
-
-    var allocInfo = new CommandBufferAllocateInfo
-    {
-      SType = StructureType.CommandBufferAllocateInfo,
-      CommandPool = CommandPool,
-      Level = CommandBufferLevel.Primary,
-      CommandBufferCount = 1,
-    };
-    VulkanHelpers.Check(Vk.AllocateCommandBuffers(Device, &allocInfo, out CommandBuffer cmd), nameof(Vk.AllocateCommandBuffers));
-
-    var beginInfo = new CommandBufferBeginInfo
-    {
-      SType = StructureType.CommandBufferBeginInfo,
-      Flags = CommandBufferUsageFlags.OneTimeSubmitBit,
-    };
-    VulkanHelpers.Check(Vk.BeginCommandBuffer(cmd, &beginInfo), nameof(Vk.BeginCommandBuffer));
-
-    VulkanHelpers.TransitionImageLayout(Vk, cmd, vkTex.Handle, ImageAspectFlags.ColorBit, ImageLayout.Undefined, ImageLayout.TransferDstOptimal);
-
-    var region = new BufferImageCopy
-    {
-      BufferOffset = 0,
-      ImageSubresource = new ImageSubresourceLayers(ImageAspectFlags.ColorBit, 0, 0, 1),
-      ImageOffset = new Offset3D(x, y, 0),
-      ImageExtent = new Extent3D((uint)width, (uint)height, 1),
-    };
-    Vk.CmdCopyBufferToImage(cmd, staging.Handle, vkTex.Handle, ImageLayout.TransferDstOptimal, 1, &region);
-
-    VulkanHelpers.TransitionImageLayout(Vk, cmd, vkTex.Handle, ImageAspectFlags.ColorBit, ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal);
-
-    VulkanHelpers.Check(Vk.EndCommandBuffer(cmd), nameof(Vk.EndCommandBuffer));
-
-    var submitInfo = new SubmitInfo
-    {
-      SType = StructureType.SubmitInfo,
-      CommandBufferCount = 1,
-      PCommandBuffers = &cmd,
-    };
-    VulkanHelpers.Check(Vk.QueueSubmit(GraphicsQueue, 1, &submitInfo, default), nameof(Vk.QueueSubmit));
-    VulkanHelpers.Check(Vk.QueueWaitIdle(GraphicsQueue), nameof(Vk.QueueWaitIdle));
-    Vk.FreeCommandBuffers(Device, CommandPool, 1, &cmd);
-  }
-
-  public void Submit(ICommandBuffer commandBuffer)
-  {
-    var vkCmd = (VulkanCommandBuffer)commandBuffer;
-    CommandBuffer cmd = vkCmd.Handle;
-    VulkanSwapchain? sc = ActiveSwapchain;
-
-    if (sc is not null)
-    {
-      vkCmd.Submitted = true;
-      VkSemaphore waitSem = sc.ImageAvailableSemaphore;
-      VkSemaphore sigSem = sc.RenderFinishedSemaphore;
-      PipelineStageFlags waitStage = PipelineStageFlags.ColorAttachmentOutputBit;
-
-      var submitInfo = new SubmitInfo
-      {
-        SType = StructureType.SubmitInfo,
-        WaitSemaphoreCount = 1,
-        PWaitSemaphores = &waitSem,
-        PWaitDstStageMask = &waitStage,
-        CommandBufferCount = 1,
-        PCommandBuffers = &cmd,
-        SignalSemaphoreCount = 1,
-        PSignalSemaphores = &sigSem,
-      };
-      VulkanHelpers.Check(Vk.QueueSubmit(GraphicsQueue, 1, &submitInfo, sc.InFlightFence), nameof(Vk.QueueSubmit));
-    }
-    else
-    {
-      var submitInfo = new SubmitInfo
-      {
-        SType = StructureType.SubmitInfo,
-        CommandBufferCount = 1,
-        PCommandBuffers = &cmd,
-      };
-      VulkanHelpers.Check(Vk.QueueSubmit(GraphicsQueue, 1, &submitInfo, default), nameof(Vk.QueueSubmit));
-      VulkanHelpers.Check(Vk.QueueWaitIdle(GraphicsQueue), nameof(Vk.QueueWaitIdle));
-    }
-  }
+  public ICommandBuffer CreateCommandBuffer() => new VulkanCommandBuffer(this);
 
   internal void DeferFreeCommandBuffer(CommandBuffer cmd)
   {

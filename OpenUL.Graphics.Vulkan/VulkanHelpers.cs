@@ -117,6 +117,26 @@ internal static unsafe class VulkanHelpers
     _ => Filter.Linear,
   };
 
+  public static SamplerMipmapMode ToVkMipmapMode(FilterMode filter) => filter switch
+  {
+    FilterMode.Nearest => SamplerMipmapMode.Nearest,
+    FilterMode.Linear => SamplerMipmapMode.Linear,
+    _ => SamplerMipmapMode.Linear,
+  };
+
+  public static Silk.NET.Vulkan.CompareOp ToVkCompareOp(CompareOp op) => op switch
+  {
+    CompareOp.Never => Silk.NET.Vulkan.CompareOp.Never,
+    CompareOp.Less => Silk.NET.Vulkan.CompareOp.Less,
+    CompareOp.Equal => Silk.NET.Vulkan.CompareOp.Equal,
+    CompareOp.LessOrEqual => Silk.NET.Vulkan.CompareOp.LessOrEqual,
+    CompareOp.Greater => Silk.NET.Vulkan.CompareOp.Greater,
+    CompareOp.NotEqual => Silk.NET.Vulkan.CompareOp.NotEqual,
+    CompareOp.GreaterOrEqual => Silk.NET.Vulkan.CompareOp.GreaterOrEqual,
+    CompareOp.Always => Silk.NET.Vulkan.CompareOp.Always,
+    _ => Silk.NET.Vulkan.CompareOp.Less,
+  };
+
   public static SamplerAddressMode ToVkAddressMode(AddressMode mode) => mode switch
   {
     AddressMode.Repeat => SamplerAddressMode.Repeat,
@@ -159,7 +179,9 @@ internal static unsafe class VulkanHelpers
     Image image,
     ImageAspectFlags aspect,
     ImageLayout oldLayout,
-    ImageLayout newLayout)
+    ImageLayout newLayout,
+    uint baseMipLevel = 0,
+    uint levelCount = 1)
   {
     AccessFlags srcAccess;
     AccessFlags dstAccess;
@@ -180,6 +202,13 @@ internal static unsafe class VulkanHelpers
       srcStage = PipelineStageFlags.ColorAttachmentOutputBit;
       dstStage = PipelineStageFlags.BottomOfPipeBit;
     }
+    else if (oldLayout == ImageLayout.ColorAttachmentOptimal && newLayout == ImageLayout.ShaderReadOnlyOptimal)
+    {
+      srcAccess = AccessFlags.ColorAttachmentWriteBit;
+      dstAccess = AccessFlags.ShaderReadBit;
+      srcStage = PipelineStageFlags.ColorAttachmentOutputBit;
+      dstStage = PipelineStageFlags.FragmentShaderBit;
+    }
     else if (oldLayout == ImageLayout.Undefined && newLayout == ImageLayout.TransferDstOptimal)
     {
       srcAccess = 0;
@@ -194,12 +223,33 @@ internal static unsafe class VulkanHelpers
       srcStage = PipelineStageFlags.TransferBit;
       dstStage = PipelineStageFlags.FragmentShaderBit;
     }
+    else if (oldLayout == ImageLayout.TransferDstOptimal && newLayout == ImageLayout.TransferSrcOptimal)
+    {
+      srcAccess = AccessFlags.TransferWriteBit;
+      dstAccess = AccessFlags.TransferReadBit;
+      srcStage = PipelineStageFlags.TransferBit;
+      dstStage = PipelineStageFlags.TransferBit;
+    }
+    else if (oldLayout == ImageLayout.TransferSrcOptimal && newLayout == ImageLayout.ShaderReadOnlyOptimal)
+    {
+      srcAccess = AccessFlags.TransferReadBit;
+      dstAccess = AccessFlags.ShaderReadBit;
+      srcStage = PipelineStageFlags.TransferBit;
+      dstStage = PipelineStageFlags.FragmentShaderBit;
+    }
     else if (oldLayout == ImageLayout.Undefined && newLayout == ImageLayout.DepthStencilAttachmentOptimal)
     {
       srcAccess = 0;
       dstAccess = AccessFlags.DepthStencilAttachmentReadBit | AccessFlags.DepthStencilAttachmentWriteBit;
       srcStage = PipelineStageFlags.TopOfPipeBit;
       dstStage = PipelineStageFlags.EarlyFragmentTestsBit;
+    }
+    else if (oldLayout == ImageLayout.DepthStencilAttachmentOptimal && newLayout == ImageLayout.DepthStencilReadOnlyOptimal)
+    {
+      srcAccess = AccessFlags.DepthStencilAttachmentWriteBit;
+      dstAccess = AccessFlags.ShaderReadBit;
+      srcStage = PipelineStageFlags.LateFragmentTestsBit;
+      dstStage = PipelineStageFlags.FragmentShaderBit;
     }
     else
     {
@@ -220,8 +270,8 @@ internal static unsafe class VulkanHelpers
       SubresourceRange = new ImageSubresourceRange
       {
         AspectMask = aspect,
-        BaseMipLevel = 0,
-        LevelCount = 1,
+        BaseMipLevel = baseMipLevel,
+        LevelCount = levelCount,
         BaseArrayLayer = 0,
         LayerCount = 1,
       },

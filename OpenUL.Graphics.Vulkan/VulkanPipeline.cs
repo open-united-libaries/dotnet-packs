@@ -24,10 +24,12 @@ internal sealed unsafe class VulkanRenderPipeline : IRenderPipeline
     try
     {
       // Pipeline layout (from BindGroupLayouts)
-      Span<DescriptorSetLayout> setLayouts = stackalloc DescriptorSetLayout[desc.BindGroupLayouts.Length];
-      for (int i = 0; i < desc.BindGroupLayouts.Length; i++)
+      IBindGroupLayout[]? descLayouts = desc.BindGroupLayouts;
+      int layoutCount = descLayouts?.Length ?? 0;
+      Span<DescriptorSetLayout> setLayouts = stackalloc DescriptorSetLayout[layoutCount];
+      for (int i = 0; i < layoutCount; i++)
       {
-        setLayouts[i] = ((VulkanBindGroupLayout)desc.BindGroupLayouts[i]).Handle;
+        setLayouts[i] = ((VulkanBindGroupLayout)descLayouts![i]).Handle;
       }
 
       fixed (DescriptorSetLayout* pSetLayouts = setLayouts)
@@ -35,8 +37,8 @@ internal sealed unsafe class VulkanRenderPipeline : IRenderPipeline
         var layoutInfo = new PipelineLayoutCreateInfo
         {
           SType = StructureType.PipelineLayoutCreateInfo,
-          SetLayoutCount = (uint)setLayouts.Length,
-          PSetLayouts = pSetLayouts,
+          SetLayoutCount = (uint)layoutCount,
+          PSetLayouts = layoutCount > 0 ? pSetLayouts : null,
         };
         VulkanHelpers.Check(device.Vk.CreatePipelineLayout(device.Device, &layoutInfo, null, out Layout), nameof(Vk.CreatePipelineLayout));
       }
@@ -59,18 +61,20 @@ internal sealed unsafe class VulkanRenderPipeline : IRenderPipeline
       };
 
       // Vertex input
+      VertexBufferLayout[]? descVertexBuffers = desc.VertexBuffers;
+      int vbCount = descVertexBuffers?.Length ?? 0;
       int totalAttributes = 0;
-      for (int i = 0; i < desc.VertexBuffers.Length; i++)
+      for (int i = 0; i < vbCount; i++)
       {
-        totalAttributes += desc.VertexBuffers[i].Attributes.Length;
+        totalAttributes += descVertexBuffers![i].Attributes.Length;
       }
 
-      Span<VertexInputBindingDescription> bindings = stackalloc VertexInputBindingDescription[desc.VertexBuffers.Length];
+      Span<VertexInputBindingDescription> bindings = stackalloc VertexInputBindingDescription[vbCount];
       Span<VertexInputAttributeDescription> attributes = stackalloc VertexInputAttributeDescription[totalAttributes];
       int attrIdx = 0;
-      for (int i = 0; i < desc.VertexBuffers.Length; i++)
+      for (int i = 0; i < vbCount; i++)
       {
-        VertexBufferLayout vb = desc.VertexBuffers[i];
+        VertexBufferLayout vb = descVertexBuffers![i];
         bindings[i] = new VertexInputBindingDescription
         {
           Binding = (uint)i,
@@ -91,11 +95,13 @@ internal sealed unsafe class VulkanRenderPipeline : IRenderPipeline
       }
 
       // Color formats for Vulkan 1.3 dynamic rendering
-      Span<Format> colorFormats = stackalloc Format[desc.ColorFormats.Length];
-      Span<PipelineColorBlendAttachmentState> blendAttachments = stackalloc PipelineColorBlendAttachmentState[desc.ColorFormats.Length];
-      for (int i = 0; i < desc.ColorFormats.Length; i++)
+      TextureFormat[]? descColorFormats = desc.ColorFormats;
+      int colorCount = descColorFormats?.Length ?? 0;
+      Span<Format> colorFormats = stackalloc Format[colorCount];
+      Span<PipelineColorBlendAttachmentState> blendAttachments = stackalloc PipelineColorBlendAttachmentState[colorCount];
+      for (int i = 0; i < colorCount; i++)
       {
-        colorFormats[i] = VulkanHelpers.ToVkFormat(desc.ColorFormats[i]);
+        colorFormats[i] = VulkanHelpers.ToVkFormat(descColorFormats![i]);
         blendAttachments[i] = new PipelineColorBlendAttachmentState
         {
           ColorWriteMask = ColorComponentFlags.RBit | ColorComponentFlags.GBit | ColorComponentFlags.BBit | ColorComponentFlags.ABit,
@@ -121,10 +127,10 @@ internal sealed unsafe class VulkanRenderPipeline : IRenderPipeline
         var vertexInput = new PipelineVertexInputStateCreateInfo
         {
           SType = StructureType.PipelineVertexInputStateCreateInfo,
-          VertexBindingDescriptionCount = (uint)bindings.Length,
-          PVertexBindingDescriptions = pBindings,
-          VertexAttributeDescriptionCount = (uint)attributes.Length,
-          PVertexAttributeDescriptions = pAttributes,
+          VertexBindingDescriptionCount = (uint)vbCount,
+          PVertexBindingDescriptions = vbCount > 0 ? pBindings : null,
+          VertexAttributeDescriptionCount = (uint)totalAttributes,
+          PVertexAttributeDescriptions = totalAttributes > 0 ? pAttributes : null,
         };
 
         var inputAssembly = new PipelineInputAssemblyStateCreateInfo
@@ -161,14 +167,14 @@ internal sealed unsafe class VulkanRenderPipeline : IRenderPipeline
           SType = StructureType.PipelineDepthStencilStateCreateInfo,
           DepthTestEnable = desc.DepthTest,
           DepthWriteEnable = desc.DepthWrite,
-          DepthCompareOp = CompareOp.Less,
+          DepthCompareOp = VulkanHelpers.ToVkCompareOp(desc.DepthCompare),
         };
 
         var colorBlending = new PipelineColorBlendStateCreateInfo
         {
           SType = StructureType.PipelineColorBlendStateCreateInfo,
-          AttachmentCount = (uint)blendAttachments.Length,
-          PAttachments = pBlendAttachments,
+          AttachmentCount = (uint)colorCount,
+          PAttachments = colorCount > 0 ? pBlendAttachments : null,
         };
 
         var dynamicState = new PipelineDynamicStateCreateInfo
@@ -181,8 +187,8 @@ internal sealed unsafe class VulkanRenderPipeline : IRenderPipeline
         var renderingInfo = new PipelineRenderingCreateInfo
         {
           SType = StructureType.PipelineRenderingCreateInfo,
-          ColorAttachmentCount = (uint)colorFormats.Length,
-          PColorAttachmentFormats = pColorFormats,
+          ColorAttachmentCount = (uint)colorCount,
+          PColorAttachmentFormats = colorCount > 0 ? pColorFormats : null,
           DepthAttachmentFormat = desc.DepthFormat.HasValue
             ? VulkanHelpers.ToVkFormat(desc.DepthFormat.Value)
             : Format.Undefined,

@@ -132,4 +132,14 @@ public record struct Vec3DPtr : IVector3<Vec3DPtr, Elem>, IVectorCross<Vec3DPtr,
   {
     return FromIntrinsicVector(left.ToIntrinsicVector() / right.ToIntrinsicVector());
   }
+
+  public readonly bool Equals(Vec3DPtr other)
+  {
+    return X.Equals(other.X) && Y.Equals(other.Y) && Z.Equals(other.Z);
+  }
+
+  public override readonly int GetHashCode()
+  {
+    return HashCode.Combine(X, Y, Z);
+  }
 }

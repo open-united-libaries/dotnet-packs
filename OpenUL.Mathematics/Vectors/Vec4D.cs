@@ -12,7 +12,7 @@ using Elem = double;
 public record struct Vec4D : IVector4<Vec4D, Elem>
 {
   [FieldOffset(0)]
-  private InlineArray3<Elem> Inline;
+  private InlineArray4<Elem> Inline;
 
   [FieldOffset(0)]
   private Vector256<double> Vector;
@@ -87,5 +87,15 @@ public record struct Vec4D : IVector4<Vec4D, Elem>
   public static Vec4D operator /(Vec4D left, Vec4D right)
   {
     return new Vec4D() with { Vector = left.Vector / right.Vector };
+  }
+
+  public readonly bool Equals(Vec4D other)
+  {
+    return X.Equals(other.X) && Y.Equals(other.Y) && Z.Equals(other.Z) && W.Equals(other.W);
+  }
+
+  public override readonly int GetHashCode()
+  {
+    return HashCode.Combine(X, Y, Z, W);
   }
 }

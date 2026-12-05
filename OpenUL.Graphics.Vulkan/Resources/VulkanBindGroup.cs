@@ -9,10 +9,9 @@ internal sealed unsafe class VulkanBindGroup : IBindGroup
 
   internal readonly DescriptorSet Handle;
 
-  public VulkanBindGroup(VulkanDevice device, BindGroupDesc desc)
+  public VulkanBindGroup(VulkanDevice device, VulkanBindGroupLayout layout, BindGroupEntry[] entries)
   {
     Device = device;
-    var layout = (VulkanBindGroupLayout)desc.Layout;
     DescriptorSetLayout setLayout = layout.Handle;
 
     var allocInfo = new DescriptorSetAllocateInfo
@@ -25,7 +24,7 @@ internal sealed unsafe class VulkanBindGroup : IBindGroup
 
     VulkanHelpers.Check(device.Vk.AllocateDescriptorSets(device.Device, &allocInfo, out Handle), nameof(Vk.AllocateDescriptorSets));
 
-    int count = desc.Entries.Length;
+    int count = entries.Length;
     Span<WriteDescriptorSet> writes = stackalloc WriteDescriptorSet[count];
     Span<DescriptorBufferInfo> bufferInfos = stackalloc DescriptorBufferInfo[count];
     Span<DescriptorImageInfo> imageInfos = stackalloc DescriptorImageInfo[count];
@@ -35,7 +34,7 @@ internal sealed unsafe class VulkanBindGroup : IBindGroup
     {
       for (int i = 0; i < count; i++)
       {
-        BindGroupEntry entry = desc.Entries[i];
+        BindGroupEntry entry = entries[i];
         BindingType bindingType = BindingType.UniformBuffer;
         for (int j = 0; j < layout.Entries.Length; j++)
         {
@@ -70,7 +69,9 @@ internal sealed unsafe class VulkanBindGroup : IBindGroup
           pImgInfos[i] = new DescriptorImageInfo
           {
             ImageView = vkView.Handle,
-            ImageLayout = ImageLayout.ShaderReadOnlyOptimal,
+            ImageLayout = VulkanHelpers.IsDepthFormat(vkView.Format)
+              ? ImageLayout.DepthStencilReadOnlyOptimal
+              : ImageLayout.ShaderReadOnlyOptimal,
           };
           writes[i] = new WriteDescriptorSet
           {

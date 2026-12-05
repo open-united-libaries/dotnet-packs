@@ -11,7 +11,7 @@ using Elem = int;
 public record struct Vec4I : IVector4<Vec4I, Elem>
 {
   [FieldOffset(0)]
-  private InlineArray3<Elem> Inline;
+  private InlineArray4<Elem> Inline;
 
   [FieldOffset(0)]
   private Vector128<int> Vector;
@@ -90,5 +90,15 @@ public record struct Vec4I : IVector4<Vec4I, Elem>
   public static Vec4I operator -(Vec4I value)
   {
     return new Vec4I() with { Vector = -value.Vector };
+  }
+
+  public readonly bool Equals(Vec4I other)
+  {
+    return X == other.X && Y == other.Y && Z == other.Z && W == other.W;
+  }
+
+  public override readonly int GetHashCode()
+  {
+    return HashCode.Combine(X, Y, Z, W);
   }
 }

@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using OpenUL.Drawing;
+using OpenUL.Imaging;
 using OpenUL.Windowing;
 
 namespace OpenUL.Graphics.Minimal2D;
@@ -97,7 +97,7 @@ public sealed class Canvas2D : IDisposable
     Data = new uint[initialShapeCapacity * 6];
 
     WhiteTexture = device.CreateTexture(new(1, 1, TextureFormat.RGBA_8Unorm, TextureUsage.Sampled | TextureUsage.CopyDst));
-    device.WriteTexture(WhiteTexture, [255, 255, 255, 255], 1, 1);
+    WhiteTexture.Write([255, 255, 255, 255]);
 
     Sampler = device.CreateSampler(new()
     {
@@ -111,16 +111,16 @@ public sealed class Canvas2D : IDisposable
     OffsetBuffer = device.CreateBuffer(new((ulong)(Offsets.Length * sizeof(uint)), BufferUsage.Storage | BufferUsage.CopyDst));
     DataBuffer = device.CreateBuffer(new((ulong)(Data.Length * sizeof(uint)), BufferUsage.Storage | BufferUsage.CopyDst));
 
-    FrameBindGroupLayout = device.CreateBindGroupLayout(new([
+    FrameBindGroupLayout = device.CreateBindGroupLayout([
       new BindGroupLayoutEntry(0, ShaderStage.Vertex, BindingType.UniformBuffer),
       new BindGroupLayoutEntry(1, ShaderStage.Vertex, BindingType.StorageBuffer),
       new BindGroupLayoutEntry(2, ShaderStage.Vertex | ShaderStage.Fragment, BindingType.StorageBuffer),
-    ]));
+    ]);
 
-    TextureBindGroupLayout = device.CreateBindGroupLayout(new([
+    TextureBindGroupLayout = device.CreateBindGroupLayout([
       new BindGroupLayoutEntry(0, ShaderStage.Fragment, BindingType.SampledTexture),
       new BindGroupLayoutEntry(1, ShaderStage.Fragment, BindingType.Sampler),
-    ]));
+    ]);
 
     FrameBindGroup = CreateFrameBindGroup();
 
@@ -150,6 +150,31 @@ public sealed class Canvas2D : IDisposable
   public void Resize(PixelSize size)
   {
     OwnedSwapchain?.Resize(size);
+  }
+
+  public IGpuTexture CreateTexture(ReadOnlySpan<byte> rgbaBytes, int width, int height, bool sRgb = true)
+  {
+    TextureFormat format = sRgb ? TextureFormat.RGBA_8UnormSrgb : TextureFormat.RGBA_8Unorm;
+    IGpuTexture texture = Device.CreateTexture(new(width, height, format, TextureUsage.Sampled | TextureUsage.CopyDst));
+    texture.Write(rgbaBytes);
+    return texture;
+  }
+
+  public IGpuTexture CreateTexture(in ReadOnlyValueImage image, bool sRgb = true)
+    => CreateTextureCore(image.DataAsMemory.Span, image.Size.Width, image.Size.Height, image.Channels, image.ChannelFormat, sRgb);
+
+  public IGpuTexture CreateTexture(IReadOnlyImage image, bool sRgb = true)
+    => CreateTextureCore(image.DataAsMemory.Span, image.Size.Width, image.Size.Height, image.Channels, image.ChannelFormat, sRgb);
+
+  public void ReleaseTexture(IGpuTexture texture) => ReleaseTexture(texture.DefaultView);
+
+  public void ReleaseTexture(IGpuTextureView textureView)
+  {
+    if (TextureBindGroupCache.Remove(textureView, out IBindGroup? group))
+    {
+      Device.WaitIdle();
+      group.Dispose();
+    }
   }
 
   public void Clear(ColorRGBA<float> color)
@@ -237,10 +262,48 @@ public sealed class Canvas2D : IDisposable
     Data[o + 6] = PackColor(color);
   }
 
+  public void DrawTexture(IGpuTexture texture, float x, float y, ColorRGBA<float>? tint = null)
+    => DrawTexture(texture.DefaultView, x, y, texture.Width, texture.Height, 0f, 0f, 1f, 1f, tint);
+
   public void DrawTexture(IGpuTexture texture, float x, float y, float width, float height, ColorRGBA<float>? tint = null)
-    => DrawTexture(texture.DefaultView, x, y, width, height, tint);
+    => DrawTexture(texture.DefaultView, x, y, width, height, 0f, 0f, 1f, 1f, tint);
+
+  public void DrawTexture(
+    IGpuTexture texture,
+    float x,
+    float y,
+    float width,
+    float height,
+    float srcX,
+    float srcY,
+    float srcWidth,
+    float srcHeight,
+    ColorRGBA<float>? tint = null)
+  {
+    float invW = 1f / texture.Width;
+    float invH = 1f / texture.Height;
+    DrawTexture(
+      texture.DefaultView,
+      x, y, width, height,
+      srcX * invW, srcY * invH,
+      (srcX + srcWidth) * invW, (srcY + srcHeight) * invH,
+      tint);
+  }
 
   public void DrawTexture(IGpuTextureView textureView, float x, float y, float width, float height, ColorRGBA<float>? tint = null)
+    => DrawTexture(textureView, x, y, width, height, 0f, 0f, 1f, 1f, tint);
+
+  public void DrawTexture(
+    IGpuTextureView textureView,
+    float x,
+    float y,
+    float width,
+    float height,
+    float u0,
+    float v0,
+    float u1,
+    float v1,
+    ColorRGBA<float>? tint = null)
   {
     if (width <= 0f || height <= 0f) return;
 
@@ -250,10 +313,10 @@ public sealed class Canvas2D : IDisposable
     Data[o + 1] = FloatBits(y);
     Data[o + 2] = FloatBits(width);
     Data[o + 3] = FloatBits(height);
-    Data[o + 4] = FloatBits(0f);
-    Data[o + 5] = FloatBits(0f);
-    Data[o + 6] = FloatBits(1f);
-    Data[o + 7] = FloatBits(1f);
+    Data[o + 4] = FloatBits(u0);
+    Data[o + 5] = FloatBits(v0);
+    Data[o + 6] = FloatBits(u1);
+    Data[o + 7] = FloatBits(v1);
     Data[o + 8] = PackColor(tint ?? new ColorRGBA<float>(1f, 1f, 1f, 1f));
   }
 
@@ -293,14 +356,14 @@ public sealed class Canvas2D : IDisposable
     if (ShapeCount > 0)
     {
       EnsureGpuBufferCapacities();
-      Device.WriteBuffer<uint>(OffsetBuffer, Offsets.AsSpan(0, ShapeCount));
-      Device.WriteBuffer<uint>(DataBuffer, Data.AsSpan(0, DataCount));
+      OffsetBuffer.Write<uint>(Offsets.AsSpan(0, ShapeCount));
+      DataBuffer.Write<uint>(Data.AsSpan(0, DataCount));
     }
 
     var screenSize = new Vector4(target.Texture.Width, target.Texture.Height, 0f, 0f);
-    Device.WriteBuffer(UniformBuffer, MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref screenSize, 1)));
+    UniformBuffer.Write(screenSize);
 
-    using var encoder = Device.CreateCommandEncoder();
+    using var cmd = Device.CreateCommandBuffer();
     var colorAtt = new RenderPassColorAttachment(
       target,
       LoadOp: ShouldClear ? LoadOp.Clear : LoadOp.Load,
@@ -308,24 +371,23 @@ public sealed class Canvas2D : IDisposable
       ClearColor: ClearColor
     );
 
-    using (var pass = encoder.BeginRenderPass(new(colorAtt)))
+    using (cmd.RecordPass(colorAtt))
     {
       if (Batches.Count > 0)
       {
-        pass.SetPipeline(Pipeline);
-        pass.SetBindGroup(0, FrameBindGroup);
+        cmd.SetPipeline(Pipeline);
+        cmd.SetBindGroup(0, FrameBindGroup);
 
         for (int i = 0; i < Batches.Count; i++)
         {
           Batch b = Batches[i];
-          pass.SetBindGroup(1, GetOrCreateTextureBindGroup(b.TextureView));
-          pass.Draw(vertexCount: 6, instanceCount: b.InstanceCount, firstVertex: 0, firstInstance: b.FirstInstance);
+          cmd.SetBindGroup(1, GetOrCreateTextureBindGroup(b.TextureView));
+          cmd.Draw(vertexCount: 6, instanceCount: b.InstanceCount, firstVertex: 0, firstInstance: b.FirstInstance);
         }
       }
     }
 
-    using var cmd = encoder.Finish();
-    Device.Submit(cmd);
+    cmd.Submit();
 
     ResetQueue();
   }
@@ -392,26 +454,20 @@ public sealed class Canvas2D : IDisposable
   }
 
   private IBindGroup CreateFrameBindGroup()
-    => Device.CreateBindGroup(new(
-      FrameBindGroupLayout,
-      [
-        BindGroupEntry.UniformBuffer(0, UniformBuffer),
-        BindGroupEntry.StorageBuffer(1, OffsetBuffer),
-        BindGroupEntry.StorageBuffer(2, DataBuffer),
-      ]
-    ));
+    => FrameBindGroupLayout.CreateBindGroup([
+      BindGroupEntry.UniformBuffer(0, UniformBuffer),
+      BindGroupEntry.StorageBuffer(1, OffsetBuffer),
+      BindGroupEntry.StorageBuffer(2, DataBuffer),
+    ]);
 
   private IBindGroup GetOrCreateTextureBindGroup(IGpuTextureView view)
   {
     if (!TextureBindGroupCache.TryGetValue(view, out IBindGroup? group))
     {
-      group = Device.CreateBindGroup(new(
-        TextureBindGroupLayout,
-        [
-          BindGroupEntry.Texture(0, view),
-          BindGroupEntry.TextureSampler(1, Sampler),
-        ]
-      ));
+      group = TextureBindGroupLayout.CreateBindGroup([
+        BindGroupEntry.Texture(0, view),
+        BindGroupEntry.TextureSampler(1, Sampler),
+      ]);
       TextureBindGroupCache[view] = group;
     }
     return group;
@@ -444,6 +500,62 @@ public sealed class Canvas2D : IDisposable
       FrameBindGroup.Dispose();
       FrameBindGroup = CreateFrameBindGroup();
     }
+  }
+
+  private IGpuTexture CreateTextureCore(ReadOnlySpan<byte> data, int width, int height, byte channels, ImageChannelFormat channelFormat, bool sRgb)
+  {
+    if (channelFormat != ImageChannelFormat.Byte)
+    {
+      throw new NotSupportedException($"Canvas2D.CreateTexture only supports 8-bit Byte images (got {channelFormat}).");
+    }
+
+    if (channels == 4)
+    {
+      return CreateTexture(data, width, height, sRgb);
+    }
+
+    int pixelCount = width * height;
+    byte[] rgba = new byte[pixelCount * 4];
+    switch (channels)
+    {
+      case 3:
+        for (int i = 0; i < pixelCount; i++)
+        {
+          int s = i * 3;
+          int d = i * 4;
+          rgba[d + 0] = data[s + 0];
+          rgba[d + 1] = data[s + 1];
+          rgba[d + 2] = data[s + 2];
+          rgba[d + 3] = 255;
+        }
+        break;
+      case 2:
+        for (int i = 0; i < pixelCount; i++)
+        {
+          byte g = data[i * 2];
+          int d = i * 4;
+          rgba[d + 0] = g;
+          rgba[d + 1] = g;
+          rgba[d + 2] = g;
+          rgba[d + 3] = data[i * 2 + 1];
+        }
+        break;
+      case 1:
+        for (int i = 0; i < pixelCount; i++)
+        {
+          byte g = data[i];
+          int d = i * 4;
+          rgba[d + 0] = g;
+          rgba[d + 1] = g;
+          rgba[d + 2] = g;
+          rgba[d + 3] = 255;
+        }
+        break;
+      default:
+        throw new NotSupportedException($"Unsupported channel count: {channels}.");
+    }
+
+    return CreateTexture(rgba, width, height, sRgb);
   }
 
   private void ResetQueue()

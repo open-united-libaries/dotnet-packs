@@ -10,15 +10,15 @@ internal sealed unsafe class VulkanBindGroupLayout : IBindGroupLayout
   internal readonly DescriptorSetLayout Handle;
   internal readonly BindGroupLayoutEntry[] Entries;
 
-  public VulkanBindGroupLayout(VulkanDevice device, BindGroupLayoutDesc desc)
+  public VulkanBindGroupLayout(VulkanDevice device, BindGroupLayoutEntry[] entries)
   {
     Device = device;
-    Entries = desc.Entries;
+    Entries = entries;
 
-    Span<DescriptorSetLayoutBinding> bindings = stackalloc DescriptorSetLayoutBinding[desc.Entries.Length];
-    for (int i = 0; i < desc.Entries.Length; i++)
+    Span<DescriptorSetLayoutBinding> bindings = stackalloc DescriptorSetLayoutBinding[entries.Length];
+    for (int i = 0; i < entries.Length; i++)
     {
-      var e = desc.Entries[i];
+      var e = entries[i];
       bindings[i] = new DescriptorSetLayoutBinding
       {
         Binding = e.Binding,
@@ -39,6 +39,9 @@ internal sealed unsafe class VulkanBindGroupLayout : IBindGroupLayout
       VulkanHelpers.Check(device.Vk.CreateDescriptorSetLayout(device.Device, &info, null, out Handle), nameof(Vk.CreateDescriptorSetLayout));
     }
   }
+
+  public IBindGroup CreateBindGroup(BindGroupEntry[] entries)
+    => new VulkanBindGroup(Device, this, entries);
 
   public void Dispose()
   {

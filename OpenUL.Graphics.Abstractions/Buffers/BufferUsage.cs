@@ -11,11 +11,3 @@ public enum BufferUsage
   CopySrc = 1 << 4,
   CopyDst = 1 << 5,
 }
-
-public readonly record struct BufferDesc(ulong Size, BufferUsage Usage);
-
-public interface IGpuBuffer : IDisposable
-{
-  ulong Size { get; }
-  BufferUsage Usage { get; }
-}

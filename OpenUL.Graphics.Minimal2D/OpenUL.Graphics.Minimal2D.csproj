@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../OpenUL.Graphics.Abstractions/OpenUL.Graphics.Abstractions.csproj" />
+    <ProjectReference Include="../OpenUL.Imaging/OpenUL.Imaging.csproj" />
   </ItemGroup>
 
 </Project>

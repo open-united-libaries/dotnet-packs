@@ -22,6 +22,12 @@ public record struct Vec3D : IVector3<Vec3D, Elem>, IVectorCross<Vec3D, Vec3D>
   public Elem Z;
 
 
+  public static Vec3D Zero => new(0.0, 0.0, 0.0);
+  public static Vec3D One => new(1.0, 1.0, 1.0);
+  public static Vec3D UnitX => new(1.0, 0.0, 0.0);
+  public static Vec3D UnitY => new(0.0, 1.0, 0.0);
+  public static Vec3D UnitZ => new(0.0, 0.0, 1.0);
+
   public static Vec3D Create(Elem x, Elem y, Elem z) => new(x, y, z);
   public static Vec3D Create(Elem value) => new(value, value, value);
   public Vec3D(Elem x, Elem y, Elem z)
@@ -127,5 +133,30 @@ public record struct Vec3D : IVector3<Vec3D, Elem>, IVectorCross<Vec3D, Vec3D>
   public static Vec3D operator /(Vec3D left, Vec3D right)
   {
     return FromIntrinsicVector(left.ToIntrinsicVector() / right.ToIntrinsicVector());
+  }
+
+  public static Vec3D operator *(Vec3D left, Elem scalar)
+  {
+    return FromIntrinsicVector(left.ToIntrinsicVector() * scalar);
+  }
+
+  public static Vec3D operator *(Elem scalar, Vec3D right)
+  {
+    return FromIntrinsicVector(right.ToIntrinsicVector() * scalar);
+  }
+
+  public static Vec3D operator /(Vec3D left, Elem scalar)
+  {
+    return FromIntrinsicVector(left.ToIntrinsicVector() / scalar);
+  }
+
+  public readonly bool Equals(Vec3D other)
+  {
+    return X.Equals(other.X) && Y.Equals(other.Y) && Z.Equals(other.Z);
+  }
+
+  public override readonly int GetHashCode()
+  {
+    return HashCode.Combine(X, Y, Z);
   }
 }

@@ -19,6 +19,12 @@ public record struct Vec3F : IVector3<Vec3F, Elem>, IVectorCross<Vec3F, Vec3F>
   public Elem Z;
 
 
+  public static Vec3F Zero => new(0f, 0f, 0f);
+  public static Vec3F One => new(1f, 1f, 1f);
+  public static Vec3F UnitX => new(1f, 0f, 0f);
+  public static Vec3F UnitY => new(0f, 1f, 0f);
+  public static Vec3F UnitZ => new(0f, 0f, 1f);
+
   public static Vec3F Create(Elem x, Elem y, Elem z) => new(x, y, z);
   public static Vec3F Create(Elem value) => new(value, value, value);
   public Vec3F(Elem x, Elem y, Elem z)
@@ -85,4 +91,22 @@ public record struct Vec3F : IVector3<Vec3F, Elem>, IVectorCross<Vec3F, Vec3F>
   {
     return new Vec3F() with { Vector = left.Vector / right.Vector };
   }
+
+  public static Vec3F operator *(Vec3F left, Elem scalar)
+  {
+    return new Vec3F() with { Vector = left.Vector * scalar };
+  }
+
+  public static Vec3F operator *(Elem scalar, Vec3F right)
+  {
+    return new Vec3F() with { Vector = right.Vector * scalar };
+  }
+
+  public static Vec3F operator /(Vec3F left, Elem scalar)
+  {
+    return new Vec3F() with { Vector = left.Vector / scalar };
+  }
+
+  public static implicit operator System.Numerics.Vector3(Vec3F value) => value.Vector;
+  public static implicit operator Vec3F(System.Numerics.Vector3 value) => new Vec3F() with { Vector = value };
 }
